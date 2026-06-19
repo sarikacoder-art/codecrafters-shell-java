@@ -10,6 +10,10 @@ public class Main {
 
             String command = scanner.nextLine();
 
+            if (command.equals("exit")) {
+                return;
+            }
+
             System.out.println(command + ": command not found");
         }
     }
