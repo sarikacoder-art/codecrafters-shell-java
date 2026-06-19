@@ -1,9 +1,11 @@
-import java.util.Scanner;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
+import org.jline.reader.*;
+import org.jline.reader.impl.*;
+import org.jline.terminal.*;
 
 public class Main {
 
@@ -11,13 +13,47 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
 
-        Scanner scanner = new Scanner(System.in);
+        Terminal terminal = TerminalBuilder.builder()
+                .build();
+
+        LineReader reader = LineReaderBuilder.builder()
+                .terminal(terminal)
+                .completer(new Completer() {
+
+                    @Override
+                    public void complete(LineReader reader,
+                            ParsedLine line,
+                            List<Candidate> candidates) {
+
+                        String word = line.word();
+
+                        if ("echo".startsWith(word)
+                                && !word.equals("echo")) {
+
+                            candidates.add(
+                                    new Candidate("echo "));
+
+                        }
+
+                        if ("exit".startsWith(word)
+                                && !word.equals("exit")) {
+
+                            candidates.add(
+                                    new Candidate("exit "));
+
+                        }
+
+                    }
+                })
+                .build();
 
         while (true) {
 
-            System.out.print("$ ");
+            String input = reader.readLine("$ ");
 
-            String input = scanner.nextLine();
+            if (input == null) {
+                break;
+            }
 
             List<String> parts = parseCommand(input);
 
