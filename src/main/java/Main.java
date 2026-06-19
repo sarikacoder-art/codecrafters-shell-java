@@ -9,6 +9,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         while (true) {
+
             System.out.print("$ ");
 
             String input = scanner.nextLine();
@@ -28,6 +29,7 @@ public class Main {
                 StringBuilder output = new StringBuilder();
 
                 for (int i = 1; i < parts.length; i++) {
+
                     output.append(parts[i]);
 
                     if (i != parts.length - 1) {
@@ -41,9 +43,31 @@ public class Main {
 
             else if (command.equals("pwd")) {
 
-                String currentDirectory = System.getProperty("user.dir");
+                System.out.println(System.getProperty("user.dir"));
+            }
 
-                System.out.println(currentDirectory);
+
+            else if (command.equals("cd")) {
+
+                String directory = parts[1];
+
+                File file = new File(directory);
+
+
+                if (file.exists() && file.isDirectory()) {
+
+                    System.setProperty(
+                        "user.dir",
+                        file.getAbsolutePath()
+                    );
+
+                } 
+                else {
+
+                    System.out.println(
+                        "cd: " + directory + ": No such file or directory"
+                    );
+                }
             }
 
 
@@ -54,9 +78,12 @@ public class Main {
                 if (typeCommand.equals("echo") ||
                     typeCommand.equals("exit") ||
                     typeCommand.equals("type") ||
-                    typeCommand.equals("pwd")) {
+                    typeCommand.equals("pwd") ||
+                    typeCommand.equals("cd")) {
 
-                    System.out.println(typeCommand + " is a shell builtin");
+                    System.out.println(
+                        typeCommand + " is a shell builtin"
+                    );
                 }
 
                 else {
@@ -64,10 +91,14 @@ public class Main {
                     String path = findExecutable(typeCommand);
 
                     if (path != null) {
-                        System.out.println(typeCommand + " is " + path);
-                    } 
+                        System.out.println(
+                            typeCommand + " is " + path
+                        );
+                    }
                     else {
-                        System.out.println(typeCommand + ": not found");
+                        System.out.println(
+                            typeCommand + ": not found"
+                        );
                     }
                 }
             }
@@ -77,6 +108,7 @@ public class Main {
 
                 String executablePath = findExecutable(command);
 
+
                 if (executablePath != null) {
 
                     List<String> commandArgs = new ArrayList<>();
@@ -85,17 +117,24 @@ public class Main {
                         commandArgs.add(part);
                     }
 
-                    ProcessBuilder pb = new ProcessBuilder(commandArgs);
+
+                    ProcessBuilder pb =
+                            new ProcessBuilder(commandArgs);
+
 
                     pb.inheritIO();
+
 
                     Process process = pb.start();
 
                     process.waitFor();
 
-                } 
+                }
                 else {
-                    System.out.println(input + ": command not found");
+
+                    System.out.println(
+                        input + ": command not found"
+                    );
                 }
             }
         }
@@ -106,19 +145,26 @@ public class Main {
 
         String path = System.getenv("PATH");
 
+
         if (path != null) {
 
-            String[] directories = path.split(File.pathSeparator);
+            String[] directories =
+                    path.split(File.pathSeparator);
+
 
             for (String directory : directories) {
 
-                File file = new File(directory, command);
+                File file =
+                    new File(directory, command);
+
 
                 if (file.exists() && file.canExecute()) {
+
                     return file.getPath();
                 }
             }
         }
+
 
         return null;
     }
