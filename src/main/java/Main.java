@@ -172,21 +172,46 @@ public class Main {
 
             char ch = input.charAt(i);
 
-            // Backslash escaping ONLY outside quotes
-            if (ch == '\\' && !inSingleQuote && !inDoubleQuote) {
+            // Backslash handling
+            if (ch == '\\') {
 
-                i++;
+                // Outside quotes
+                if (!inSingleQuote && !inDoubleQuote) {
 
-                if (i < input.length()) {
+                    i++;
 
-                    current.append(input.charAt(i));
+                    if (i < input.length()) {
+                        current.append(input.charAt(i));
+                    }
+
+                    continue;
                 }
 
-                continue;
+                // Inside double quotes
+                if (inDoubleQuote) {
+
+                    if (i + 1 < input.length()) {
+
+                        char next = input.charAt(i + 1);
+
+                        if (next == '"' || next == '\\') {
+
+                            current.append(next);
+
+                            i++;
+
+                            continue;
+                        }
+                    }
+
+                    // Other backslashes stay literal
+                    current.append('\\');
+
+                    continue;
+                }
             }
 
-            // Single quotes
-            // Everything inside is literal
+            // Single quote toggle
             if (ch == '\'' && !inDoubleQuote) {
 
                 inSingleQuote = !inSingleQuote;
@@ -194,7 +219,7 @@ public class Main {
                 continue;
             }
 
-            // Double quotes
+            // Double quote toggle
             if (ch == '"' && !inSingleQuote) {
 
                 inDoubleQuote = !inDoubleQuote;
@@ -202,7 +227,7 @@ public class Main {
                 continue;
             }
 
-            // Spaces split only outside quotes
+            // Space delimiter outside quotes
             if ((ch == ' ' || ch == '\t')
                     && !inSingleQuote
                     && !inDoubleQuote) {
