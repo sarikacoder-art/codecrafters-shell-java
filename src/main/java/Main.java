@@ -339,9 +339,9 @@ public class Main {
                 }
 
                 // Inside double quotes
-                if (inDoubleQuote) {
+                else if (inDoubleQuotes) {
 
-                    if (i + 1 < input.length()) {
+                    if (c == '\\' && i + 1 < input.length()) {
 
                         char next = input.charAt(i + 1);
 
@@ -351,14 +351,23 @@ public class Main {
 
                             i++;
 
-                            continue;
+                        } else {
+
+                            // backslash stays literal for other characters
+                            current.append('\\');
+
                         }
+
+                    } else if (c == '"') {
+
+                        inDoubleQuotes = false;
+
+                    } else {
+
+                        current.append(c);
+
                     }
 
-                    // Other backslashes stay literal
-                    current.append('\\');
-
-                    continue;
                 }
             }
 
