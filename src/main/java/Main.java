@@ -172,19 +172,37 @@ public class Main {
 
             char ch = input.charAt(i);
 
+            // Backslash outside quotes
+            if (ch == '\\' && !inSingleQuote && !inDoubleQuote) {
+
+                i++;
+
+                if (i < input.length()) {
+
+                    current.append(input.charAt(i));
+                }
+
+                continue;
+            }
+
+            // Single quotes
             if (ch == '\'' && !inDoubleQuote) {
 
                 inSingleQuote = !inSingleQuote;
 
+                continue;
             }
 
-            else if (ch == '"' && !inSingleQuote) {
+            // Double quotes
+            if (ch == '"' && !inSingleQuote) {
 
                 inDoubleQuote = !inDoubleQuote;
 
+                continue;
             }
 
-            else if ((ch == ' ' || ch == '\t')
+            // Space delimiter only outside quotes
+            if ((ch == ' ' || ch == '\t')
                     && !inSingleQuote
                     && !inDoubleQuote) {
 
