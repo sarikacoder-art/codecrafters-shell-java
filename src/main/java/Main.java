@@ -132,7 +132,7 @@ public class Main {
 
                     List<String> commandArgs = new ArrayList<>();
 
-                    commandArgs.add(executablePath);
+                    commandArgs.add(command);
 
                     for (int i = 1; i < parts.size(); i++) {
 
