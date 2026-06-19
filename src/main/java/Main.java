@@ -110,17 +110,51 @@ public class Main {
 
             else {
 
+                String outputFile = null;
+
+                List<String> commandParts = new ArrayList<>();
+
+                for (int i = 0; i < parts.size(); i++) {
+
+                    String part = parts.get(i);
+
+                    if (part.equals(">") || part.equals("1>")) {
+
+                        outputFile = parts.get(i + 1);
+
+                        break;
+
+                    } else {
+
+                        commandParts.add(part);
+                    }
+                }
+
+                command = commandParts.get(0);
+
                 String executablePath = findExecutable(command);
 
                 if (executablePath != null) {
 
                     List<String> commandArgs = new ArrayList<>();
 
-                    commandArgs.addAll(parts);
+                    commandArgs.add(executablePath);
+
+                    for (int i = 1; i < commandParts.size(); i++) {
+
+                        commandArgs.add(commandParts.get(i));
+                    }
 
                     ProcessBuilder pb = new ProcessBuilder(commandArgs);
 
                     pb.directory(new File(currentDirectory));
+
+                    // Redirect only stdout
+                    if (outputFile != null) {
+
+                        pb.redirectOutput(
+                                new File(outputFile));
+                    }
 
                     pb.inheritIO();
 
@@ -131,7 +165,7 @@ public class Main {
                 } else {
 
                     System.out.println(
-                            input + ": command not found");
+                            command + ": command not found");
                 }
             }
         }
