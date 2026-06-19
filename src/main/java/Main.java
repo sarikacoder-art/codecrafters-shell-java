@@ -75,11 +75,25 @@ public class Main {
 
                 if (redirection.errorFile != null) {
 
-                    PrintStream error = new PrintStream(
-                            new File(
-                                    redirection.errorFile));
+                    PrintStream error;
+
+                    if (redirection.errorAppend) {
+
+                        error = new PrintStream(
+                                new FileOutputStream(
+                                        redirection.errorFile,
+                                        true));
+
+                    } else {
+
+                        error = new PrintStream(
+                                new File(
+                                        redirection.errorFile));
+
+                    }
 
                     error.close();
+
                 }
             }
 
@@ -192,13 +206,24 @@ public class Main {
 
                     if (redirection.errorFile != null) {
 
-                        pb.redirectError(
-                                new File(redirection.errorFile));
+                        if (redirection.errorAppend) {
+
+                            pb.redirectError(
+                                    ProcessBuilder.Redirect.appendTo(
+                                            new File(redirection.errorFile)));
+
+                        } else {
+
+                            pb.redirectError(
+                                    new File(redirection.errorFile));
+
+                        }
 
                     } else {
 
                         pb.redirectError(
                                 ProcessBuilder.Redirect.INHERIT);
+
                     }
                     Process process = pb.start();
 
@@ -341,10 +366,13 @@ public class Main {
 
         boolean append;
 
+        boolean errorAppend;
+
         Redirection(List<String> commandParts,
                 String outputFile,
                 String errorFile,
-                boolean append) {
+                boolean append,
+                boolean errorAppend) {
 
             this.commandParts = commandParts;
 
@@ -353,6 +381,8 @@ public class Main {
             this.errorFile = errorFile;
 
             this.append = append;
+
+            this.errorAppend = errorAppend;
         }
     }
 
@@ -365,6 +395,8 @@ public class Main {
         String errorFile = null;
 
         boolean append = false;
+
+        boolean errorAppend = false;
 
         for (int i = 0; i < parts.size(); i++) {
 
@@ -386,9 +418,19 @@ public class Main {
 
                 break;
 
+            } else if (part.equals("2>>")) {
+
+                errorFile = parts.get(i + 1);
+
+                errorAppend = true;
+
+                break;
+
             } else if (part.equals("2>")) {
 
                 errorFile = parts.get(i + 1);
+
+                errorAppend = false;
 
                 break;
 
@@ -403,6 +445,7 @@ public class Main {
                 commandParts,
                 outputFile,
                 errorFile,
-                append);
+                append,
+                errorAppend);
     }
 }
