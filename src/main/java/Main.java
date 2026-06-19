@@ -18,6 +18,19 @@ public class Main {
                 String output = command.substring(5);
                 System.out.println(output);
             } 
+            else if (command.startsWith("type ")) {
+                String typeCommand = command.substring(5);
+
+                if (typeCommand.equals("echo") ||
+                    typeCommand.equals("exit") ||
+                    typeCommand.equals("type")) {
+
+                    System.out.println(typeCommand + " is a shell builtin");
+                } 
+                else {
+                    System.out.println(typeCommand + ": not found");
+                }
+            } 
             else {
                 System.out.println(command + ": command not found");
             }
