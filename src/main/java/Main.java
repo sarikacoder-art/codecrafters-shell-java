@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Main {
+
+    static String currentDirectory = System.getProperty("user.dir");
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
@@ -43,7 +46,7 @@ public class Main {
 
             else if (command.equals("pwd")) {
 
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory);
             }
 
 
@@ -51,31 +54,22 @@ public class Main {
 
                 String directory = parts[1];
 
-
-                File currentDirectory =
-                        new File(System.getProperty("user.dir"));
+                File target = new File(directory);
 
 
-                File targetDirectory =
-                        new File(currentDirectory, directory);
+                if (!target.isAbsolute()) {
+                    target = new File(currentDirectory, directory);
+                }
 
 
-                if (targetDirectory.exists()
-                        && targetDirectory.isDirectory()) {
+                if (target.exists() && target.isDirectory()) {
 
+                    currentDirectory = target.getCanonicalPath();
 
-                    System.setProperty(
-                            "user.dir",
-                            targetDirectory.getCanonicalPath()
-                    );
-
-                } 
-                else {
+                } else {
 
                     System.out.println(
-                            "cd: " 
-                            + directory 
-                            + ": No such file or directory"
+                        "cd: " + directory + ": No such file or directory"
                     );
                 }
             }
@@ -94,31 +88,18 @@ public class Main {
 
 
                     System.out.println(
-                            typeCommand 
-                            + " is a shell builtin"
+                        typeCommand + " is a shell builtin"
                     );
-                }
 
-                else {
+                } else {
 
                     String path = findExecutable(typeCommand);
 
 
                     if (path != null) {
-
-                        System.out.println(
-                                typeCommand 
-                                + " is " 
-                                + path
-                        );
-                    }
-
-                    else {
-
-                        System.out.println(
-                                typeCommand 
-                                + ": not found"
-                        );
+                        System.out.println(typeCommand + " is " + path);
+                    } else {
+                        System.out.println(typeCommand + ": not found");
                     }
                 }
             }
@@ -126,16 +107,12 @@ public class Main {
 
             else {
 
-                String executablePath =
-                        findExecutable(command);
+                String executablePath = findExecutable(command);
 
 
                 if (executablePath != null) {
 
-
-                    List<String> commandArgs =
-                            new ArrayList<>();
-
+                    List<String> commandArgs = new ArrayList<>();
 
                     for (String part : parts) {
                         commandArgs.add(part);
@@ -146,22 +123,19 @@ public class Main {
                             new ProcessBuilder(commandArgs);
 
 
+                    pb.directory(new File(currentDirectory));
+
                     pb.inheritIO();
 
 
-                    Process process =
-                            pb.start();
-
+                    Process process = pb.start();
 
                     process.waitFor();
 
-                }
-
-                else {
+                } else {
 
                     System.out.println(
-                            input 
-                            + ": command not found"
+                        input + ": command not found"
                     );
                 }
             }
@@ -176,21 +150,17 @@ public class Main {
 
         if (path != null) {
 
-
             String[] directories =
                     path.split(File.pathSeparator);
 
 
             for (String directory : directories) {
 
-
                 File file =
-                        new File(directory, command);
+                    new File(directory, command);
 
 
-                if (file.exists()
-                        && file.canExecute()) {
-
+                if (file.exists() && file.canExecute()) {
 
                     return file.getPath();
                 }
