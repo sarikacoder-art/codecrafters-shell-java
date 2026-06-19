@@ -33,45 +33,53 @@ public class Main {
 
             else if (command.equals("echo")) {
 
-                String output = "";
+                StringBuilder output = new StringBuilder();
 
                 for (int i = 1; i < parts.size(); i++) {
 
-                    output += parts.get(i) + " ";
-                }
+                    output.append(parts.get(i));
 
-                output = output.trim();
+                    if (i != parts.size() - 1) {
+
+                        output.append(" ");
+                    }
+                }
 
                 if (redirection.outputFile != null) {
 
-                    PrintStream file = new PrintStream(
-                            new File(redirection.outputFile));
+                    PrintStream file;
 
-                    file.println(output);
+                    if (redirection.append) {
+
+                        file = new PrintStream(
+                                new FileOutputStream(
+                                        redirection.outputFile,
+                                        true));
+
+                    } else {
+
+                        file = new PrintStream(
+                                new File(
+                                        redirection.outputFile));
+                    }
+
+                    file.println(output.toString());
 
                     file.close();
 
                 } else {
 
-                    System.out.println(output);
+                    System.out.println(output.toString());
 
                 }
 
-                // create stderr file if 2> is present
-                PrintStream file;
+                if (redirection.errorFile != null) {
 
-                if (redirection.append) {
+                    PrintStream error = new PrintStream(
+                            new File(
+                                    redirection.errorFile));
 
-                    file = new PrintStream(
-                            new FileOutputStream(
-                                    redirection.outputFile,
-                                    true));
-
-                } else {
-
-                    file = new PrintStream(
-                            new File(redirection.outputFile));
-
+                    error.close();
                 }
             }
 
