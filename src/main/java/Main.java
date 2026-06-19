@@ -1,5 +1,7 @@
 import java.util.Scanner;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -9,21 +11,34 @@ public class Main {
         while (true) {
             System.out.print("$ ");
 
-            String command = scanner.nextLine();
+            String input = scanner.nextLine();
+
+            String[] parts = input.split(" ");
+
+            String command = parts[0];
 
             if (command.equals("exit")) {
                 return;
             }
 
-            if (command.startsWith("echo ")) {
-                String output = command.substring(5);
+            if (command.equals("echo")) {
+                StringBuilder output = new StringBuilder();
+
+                for (int i = 1; i < parts.length; i++) {
+                    output.append(parts[i]);
+
+                    if (i != parts.length - 1) {
+                        output.append(" ");
+                    }
+                }
+
                 System.out.println(output);
             }
 
-            else if (command.startsWith("type ")) {
-                String typeCommand = command.substring(5);
+            else if (command.equals("type")) {
 
-                // Check builtins
+                String typeCommand = parts[1];
+
                 if (typeCommand.equals("echo") ||
                     typeCommand.equals("exit") ||
                     typeCommand.equals("type")) {
@@ -32,34 +47,64 @@ public class Main {
                 }
 
                 else {
-                    boolean found = false;
-
-                    String path = System.getenv("PATH");
+                    String path = findExecutable(typeCommand);
 
                     if (path != null) {
-                        String[] directories = path.split(File.pathSeparator);
-
-                        for (String directory : directories) {
-
-                            File file = new File(directory, typeCommand);
-
-                            if (file.exists() && file.canExecute()) {
-                                System.out.println(typeCommand + " is " + file.getPath());
-                                found = true;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (!found) {
+                        System.out.println(typeCommand + " is " + path);
+                    } 
+                    else {
                         System.out.println(typeCommand + ": not found");
                     }
                 }
             }
 
             else {
-                System.out.println(command + ": command not found");
+
+                String executablePath = findExecutable(command);
+
+                if (executablePath != null) {
+
+                    List<String> commandArgs = new ArrayList<>();
+
+                    for (String part : parts) {
+                        commandArgs.add(part);
+                    }
+
+                    ProcessBuilder pb = new ProcessBuilder(commandArgs);
+
+                    pb.inheritIO();
+
+                    Process process = pb.start();
+
+                    process.waitFor();
+
+                } 
+                else {
+                    System.out.println(input + ": command not found");
+                }
             }
         }
+    }
+
+
+    private static String findExecutable(String command) {
+
+        String path = System.getenv("PATH");
+
+        if (path != null) {
+
+            String[] directories = path.split(File.pathSeparator);
+
+            for (String directory : directories) {
+
+                File file = new File(directory, command);
+
+                if (file.exists() && file.canExecute()) {
+                    return file.getPath();
+                }
+            }
+        }
+
+        return null;
     }
 }
