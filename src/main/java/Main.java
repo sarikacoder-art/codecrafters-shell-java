@@ -151,8 +151,19 @@ public class Main {
                     } else {
 
                         pb.inheritIO();
+
                     }
-                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    if (redirection.errorFile != null) {
+
+                        pb.redirectError(
+                                new File(redirection.errorFile));
+
+                    } else {
+
+                        pb.redirectError(
+                                ProcessBuilder.Redirect.INHERIT);
+                    }
                     Process process = pb.start();
 
                     process.waitFor();
@@ -290,10 +301,15 @@ public class Main {
 
         String outputFile;
 
-        Redirection(List<String> commandParts, String outputFile) {
+        String errorFile;
+
+        Redirection(List<String> commandParts, String outputFile, String errorFile) {
 
             this.commandParts = commandParts;
+
             this.outputFile = outputFile;
+
+            this.errorFile = errorFile;
         }
     }
 
@@ -302,6 +318,8 @@ public class Main {
         List<String> commandParts = new ArrayList<>();
 
         String outputFile = null;
+
+        String errorFile = null;
 
         for (int i = 0; i < parts.size(); i++) {
 
@@ -312,11 +330,23 @@ public class Main {
                 outputFile = parts.get(i + 1);
 
                 break;
-            }
 
-            commandParts.add(part);
+            } else if (part.equals("2>")) {
+
+                errorFile = parts.get(i + 1);
+
+                break;
+
+            } else {
+
+                commandParts.add(part);
+
+            }
         }
 
-        return new Redirection(commandParts, outputFile);
+        return new Redirection(
+                commandParts,
+                outputFile,
+                errorFile);
     }
 }
