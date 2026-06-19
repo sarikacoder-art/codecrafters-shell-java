@@ -149,14 +149,15 @@ public class Main {
 
                     pb.directory(new File(currentDirectory));
 
-                    // Redirect only stdout
                     if (outputFile != null) {
 
                         pb.redirectOutput(
                                 new File(outputFile));
-                    }
 
-                    pb.inheritIO();
+                    } else {
+
+                        pb.inheritIO();
+                    }
 
                     Process process = pb.start();
 
