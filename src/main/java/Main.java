@@ -126,28 +126,6 @@ public class Main {
 
             else {
 
-                String outputFile = null;
-
-                List<String> commandParts = new ArrayList<>();
-
-                for (int i = 0; i < parts.size(); i++) {
-
-                    String part = parts.get(i);
-
-                    if (part.equals(">") || part.equals("1>")) {
-
-                        outputFile = parts.get(i + 1);
-
-                        break;
-
-                    } else {
-
-                        commandParts.add(part);
-                    }
-                }
-
-                command = commandParts.get(0);
-
                 String executablePath = findExecutable(command);
 
                 if (executablePath != null) {
@@ -156,19 +134,19 @@ public class Main {
 
                     commandArgs.add(executablePath);
 
-                    for (int i = 1; i < commandParts.size(); i++) {
+                    for (int i = 1; i < parts.size(); i++) {
 
-                        commandArgs.add(commandParts.get(i));
+                        commandArgs.add(parts.get(i));
                     }
 
                     ProcessBuilder pb = new ProcessBuilder(commandArgs);
 
                     pb.directory(new File(currentDirectory));
 
-                    if (outputFile != null) {
+                    if (redirection.outputFile != null) {
 
                         pb.redirectOutput(
-                                new File(outputFile));
+                                new File(redirection.outputFile));
 
                     } else {
 
