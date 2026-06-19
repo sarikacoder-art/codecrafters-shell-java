@@ -152,7 +152,7 @@ public class Main {
 
                         pb.inheritIO();
                     }
-
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     Process process = pb.start();
 
                     process.waitFor();
