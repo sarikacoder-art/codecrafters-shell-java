@@ -1,5 +1,6 @@
 import java.util.Scanner;
 import java.io.File;
+import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,20 +32,18 @@ public class Main {
 
             else if (command.equals("echo")) {
 
-                StringBuilder output = new StringBuilder();
+                String output = "";
 
                 for (int i = 1; i < parts.size(); i++) {
 
-                    output.append(parts.get(i));
-
-                    if (i != parts.size() - 1) {
-                        output.append(" ");
-                    }
+                    output += parts.get(i) + " ";
                 }
+
+                output = output.trim();
 
                 if (redirection.outputFile != null) {
 
-                    java.io.PrintStream file = new java.io.PrintStream(
+                    PrintStream file = new PrintStream(
                             new File(redirection.outputFile));
 
                     file.println(output);
@@ -54,6 +53,17 @@ public class Main {
                 } else {
 
                     System.out.println(output);
+
+                }
+
+                // create stderr file if 2> is present
+                if (redirection.errorFile != null) {
+
+                    PrintStream errorFile = new PrintStream(
+                            new File(redirection.errorFile));
+
+                    errorFile.close();
+
                 }
             }
 
