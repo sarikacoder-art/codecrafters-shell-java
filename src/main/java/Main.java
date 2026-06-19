@@ -1,5 +1,6 @@
 import java.util.Scanner;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,12 +58,19 @@ public class Main {
                 }
 
                 // create stderr file if 2> is present
-                if (redirection.errorFile != null) {
+                PrintStream file;
 
-                    PrintStream errorFile = new PrintStream(
-                            new File(redirection.errorFile));
+                if (redirection.append) {
 
-                    errorFile.close();
+                    file = new PrintStream(
+                            new FileOutputStream(
+                                    redirection.outputFile,
+                                    true));
+
+                } else {
+
+                    file = new PrintStream(
+                            new File(redirection.outputFile));
 
                 }
             }
@@ -155,8 +163,18 @@ public class Main {
 
                     if (redirection.outputFile != null) {
 
-                        pb.redirectOutput(
-                                new File(redirection.outputFile));
+                        if (redirection.append) {
+
+                            pb.redirectOutput(
+                                    ProcessBuilder.Redirect.appendTo(
+                                            new File(redirection.outputFile)));
+
+                        } else {
+
+                            pb.redirectOutput(
+                                    new File(redirection.outputFile));
+
+                        }
 
                     } else {
 
@@ -313,13 +331,20 @@ public class Main {
 
         String errorFile;
 
-        Redirection(List<String> commandParts, String outputFile, String errorFile) {
+        boolean append;
+
+        Redirection(List<String> commandParts,
+                String outputFile,
+                String errorFile,
+                boolean append) {
 
             this.commandParts = commandParts;
 
             this.outputFile = outputFile;
 
             this.errorFile = errorFile;
+
+            this.append = append;
         }
     }
 
@@ -331,13 +356,25 @@ public class Main {
 
         String errorFile = null;
 
+        boolean append = false;
+
         for (int i = 0; i < parts.size(); i++) {
 
             String part = parts.get(i);
 
-            if (part.equals(">") || part.equals("1>")) {
+            if (part.equals(">>") || part.equals("1>>")) {
 
                 outputFile = parts.get(i + 1);
+
+                append = true;
+
+                break;
+
+            } else if (part.equals(">") || part.equals("1>")) {
+
+                outputFile = parts.get(i + 1);
+
+                append = false;
 
                 break;
 
@@ -357,6 +394,7 @@ public class Main {
         return new Redirection(
                 commandParts,
                 outputFile,
-                errorFile);
+                errorFile,
+                append);
     }
 }
