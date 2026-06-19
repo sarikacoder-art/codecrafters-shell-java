@@ -31,7 +31,14 @@ public class Main {
                                 && !word.equals("echo")) {
 
                             candidates.add(
-                                    new Candidate("echo "));
+                                    new Candidate(
+                                            "echo",
+                                            "echo",
+                                            null,
+                                            "echo",
+                                            null,
+                                            null,
+                                            true));
 
                         }
 
@@ -39,7 +46,14 @@ public class Main {
                                 && !word.equals("exit")) {
 
                             candidates.add(
-                                    new Candidate("exit "));
+                                    new Candidate(
+                                            "exit",
+                                            "exit",
+                                            null,
+                                            "exit",
+                                            null,
+                                            null,
+                                            true));
 
                         }
 
