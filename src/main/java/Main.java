@@ -17,11 +17,14 @@ public class Main {
 
             String command = parts[0];
 
+
             if (command.equals("exit")) {
                 return;
             }
 
-            if (command.equals("echo")) {
+
+            else if (command.equals("echo")) {
+
                 StringBuilder output = new StringBuilder();
 
                 for (int i = 1; i < parts.length; i++) {
@@ -35,18 +38,29 @@ public class Main {
                 System.out.println(output);
             }
 
+
+            else if (command.equals("pwd")) {
+
+                String currentDirectory = System.getProperty("user.dir");
+
+                System.out.println(currentDirectory);
+            }
+
+
             else if (command.equals("type")) {
 
                 String typeCommand = parts[1];
 
                 if (typeCommand.equals("echo") ||
                     typeCommand.equals("exit") ||
-                    typeCommand.equals("type")) {
+                    typeCommand.equals("type") ||
+                    typeCommand.equals("pwd")) {
 
                     System.out.println(typeCommand + " is a shell builtin");
                 }
 
                 else {
+
                     String path = findExecutable(typeCommand);
 
                     if (path != null) {
@@ -57,6 +71,7 @@ public class Main {
                     }
                 }
             }
+
 
             else {
 
