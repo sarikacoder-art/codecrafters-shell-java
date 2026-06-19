@@ -14,7 +14,13 @@ public class Main {
                 return;
             }
 
-            System.out.println(command + ": command not found");
+            if (command.startsWith("echo ")) {
+                String output = command.substring(5);
+                System.out.println(output);
+            } 
+            else {
+                System.out.println(command + ": command not found");
+            }
         }
     }
 }
