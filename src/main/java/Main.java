@@ -19,6 +19,10 @@ public class Main {
 
             List<String> parts = parseCommand(input);
 
+            Redirection redirection = handleRedirection(parts);
+
+            parts = redirection.commandParts;
+
             String command = parts.get(0);
 
             if (command.equals("exit")) {
@@ -38,7 +42,19 @@ public class Main {
                     }
                 }
 
-                System.out.println(output);
+                if (redirection.outputFile != null) {
+
+                    java.io.PrintStream file = new java.io.PrintStream(
+                            new File(redirection.outputFile));
+
+                    file.println(output);
+
+                    file.close();
+
+                } else {
+
+                    System.out.println(output);
+                }
             }
 
             else if (command.equals("pwd")) {
@@ -288,5 +304,41 @@ public class Main {
         }
 
         return args;
+    }
+
+    private static class Redirection {
+
+        List<String> commandParts;
+
+        String outputFile;
+
+        Redirection(List<String> commandParts, String outputFile) {
+
+            this.commandParts = commandParts;
+            this.outputFile = outputFile;
+        }
+    }
+
+    private static Redirection handleRedirection(List<String> parts) {
+
+        List<String> commandParts = new ArrayList<>();
+
+        String outputFile = null;
+
+        for (int i = 0; i < parts.size(); i++) {
+
+            String part = parts.get(i);
+
+            if (part.equals(">") || part.equals("1>")) {
+
+                outputFile = parts.get(i + 1);
+
+                break;
+            }
+
+            commandParts.add(part);
+        }
+
+        return new Redirection(commandParts, outputFile);
     }
 }
