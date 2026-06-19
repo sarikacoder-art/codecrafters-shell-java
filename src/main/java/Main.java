@@ -17,9 +17,9 @@ public class Main {
 
             String input = scanner.nextLine();
 
-            String[] parts = input.split(" ");
+            List<String> parts = parseCommand(input);
 
-            String command = parts[0];
+            String command = parts.get(0);
 
             if (command.equals("exit")) {
                 return;
@@ -29,11 +29,11 @@ public class Main {
 
                 StringBuilder output = new StringBuilder();
 
-                for (int i = 1; i < parts.length; i++) {
+                for (int i = 1; i < parts.size(); i++) {
 
-                    output.append(parts[i]);
+                    output.append(parts.get(i));
 
-                    if (i != parts.length - 1) {
+                    if (i != parts.size() - 1) {
                         output.append(" ");
                     }
                 }
@@ -48,7 +48,7 @@ public class Main {
 
             else if (command.equals("cd")) {
 
-                String directory = parts[1];
+                String directory = parts.get(1);
 
                 File target;
 
@@ -85,7 +85,7 @@ public class Main {
 
             else if (command.equals("type")) {
 
-                String typeCommand = parts[1];
+                String typeCommand = parts.get(1);
 
                 if (typeCommand.equals("echo") ||
                         typeCommand.equals("exit") ||
@@ -115,10 +115,8 @@ public class Main {
                 if (executablePath != null) {
 
                     List<String> commandArgs = new ArrayList<>();
-
-                    for (String part : parts) {
-                        commandArgs.add(part);
-                    }
+                    
+                    commandArgs.addAll(parts);
 
                     ProcessBuilder pb = new ProcessBuilder(commandArgs);
 
@@ -159,5 +157,47 @@ public class Main {
         }
 
         return null;
+    }
+
+    private static List<String> parseCommand(String input) {
+
+        List<String> args = new ArrayList<>();
+
+        StringBuilder current = new StringBuilder();
+
+        boolean inSingleQuote = false;
+
+        for (int i = 0; i < input.length(); i++) {
+
+            char ch = input.charAt(i);
+
+            if (ch == '\'') {
+
+                inSingleQuote = !inSingleQuote;
+
+            }
+
+            else if (ch == ' ' && !inSingleQuote) {
+
+                if (current.length() > 0) {
+
+                    args.add(current.toString());
+                    current.setLength(0);
+                }
+
+            }
+
+            else {
+
+                current.append(ch);
+            }
+        }
+
+        if (current.length() > 0) {
+
+            args.add(current.toString());
+        }
+
+        return args;
     }
 }
