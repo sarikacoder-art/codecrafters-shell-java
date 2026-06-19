@@ -172,7 +172,7 @@ public class Main {
 
             char ch = input.charAt(i);
 
-            // Backslash outside quotes
+            // Backslash escaping ONLY outside quotes
             if (ch == '\\' && !inSingleQuote && !inDoubleQuote) {
 
                 i++;
@@ -186,6 +186,7 @@ public class Main {
             }
 
             // Single quotes
+            // Everything inside is literal
             if (ch == '\'' && !inDoubleQuote) {
 
                 inSingleQuote = !inSingleQuote;
@@ -201,7 +202,7 @@ public class Main {
                 continue;
             }
 
-            // Space delimiter only outside quotes
+            // Spaces split only outside quotes
             if ((ch == ' ' || ch == '\t')
                     && !inSingleQuote
                     && !inDoubleQuote) {
