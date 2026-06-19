@@ -21,11 +21,9 @@ public class Main {
 
             String command = parts[0];
 
-
             if (command.equals("exit")) {
                 return;
             }
-
 
             else if (command.equals("echo")) {
 
@@ -43,24 +41,36 @@ public class Main {
                 System.out.println(output);
             }
 
-
             else if (command.equals("pwd")) {
 
                 System.out.println(currentDirectory);
             }
 
-
             else if (command.equals("cd")) {
 
                 String directory = parts[1];
 
-                File target = new File(directory);
+                File target;
 
+                // Handle ~
+                if (directory.equals("~")) {
 
-                if (!target.isAbsolute()) {
-                    target = new File(currentDirectory, directory);
+                    target = new File(System.getenv("HOME"));
+
                 }
 
+                // Absolute path
+                else if (directory.startsWith("/")) {
+
+                    target = new File(directory);
+
+                }
+
+                // Relative path
+                else {
+
+                    target = new File(currentDirectory, directory);
+                }
 
                 if (target.exists() && target.isDirectory()) {
 
@@ -69,32 +79,26 @@ public class Main {
                 } else {
 
                     System.out.println(
-                        "cd: " + directory + ": No such file or directory"
-                    );
+                            "cd: " + directory + ": No such file or directory");
                 }
             }
-
 
             else if (command.equals("type")) {
 
                 String typeCommand = parts[1];
 
-
                 if (typeCommand.equals("echo") ||
-                    typeCommand.equals("exit") ||
-                    typeCommand.equals("type") ||
-                    typeCommand.equals("pwd") ||
-                    typeCommand.equals("cd")) {
-
+                        typeCommand.equals("exit") ||
+                        typeCommand.equals("type") ||
+                        typeCommand.equals("pwd") ||
+                        typeCommand.equals("cd")) {
 
                     System.out.println(
-                        typeCommand + " is a shell builtin"
-                    );
+                            typeCommand + " is a shell builtin");
 
                 } else {
 
                     String path = findExecutable(typeCommand);
-
 
                     if (path != null) {
                         System.out.println(typeCommand + " is " + path);
@@ -104,11 +108,9 @@ public class Main {
                 }
             }
 
-
             else {
 
                 String executablePath = findExecutable(command);
-
 
                 if (executablePath != null) {
 
@@ -118,15 +120,11 @@ public class Main {
                         commandArgs.add(part);
                     }
 
-
-                    ProcessBuilder pb =
-                            new ProcessBuilder(commandArgs);
-
+                    ProcessBuilder pb = new ProcessBuilder(commandArgs);
 
                     pb.directory(new File(currentDirectory));
 
                     pb.inheritIO();
-
 
                     Process process = pb.start();
 
@@ -135,30 +133,23 @@ public class Main {
                 } else {
 
                     System.out.println(
-                        input + ": command not found"
-                    );
+                            input + ": command not found");
                 }
             }
         }
     }
 
-
     private static String findExecutable(String command) {
 
         String path = System.getenv("PATH");
 
-
         if (path != null) {
 
-            String[] directories =
-                    path.split(File.pathSeparator);
-
+            String[] directories = path.split(File.pathSeparator);
 
             for (String directory : directories) {
 
-                File file =
-                    new File(directory, command);
-
+                File file = new File(directory, command);
 
                 if (file.exists() && file.canExecute()) {
 
@@ -166,7 +157,6 @@ public class Main {
                 }
             }
         }
-
 
         return null;
     }
