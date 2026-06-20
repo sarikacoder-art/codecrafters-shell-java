@@ -133,20 +133,38 @@ public class Main {
                             reader.callWidget(LineReader.REDRAW_LINE);
                             reader.callWidget(LineReader.REDISPLAY);
                         } else {
-                            // Multiple candidates: bell on first TAB, list on second
-                            terminal.writer().print("\007");
-                            terminal.writer().flush();
-                            try {
-                                int key = terminal.reader().read();
-                                if (key == '\t') {
-                                    terminal.writer().println();
-                                    terminal.writer().println(String.join("  ", candidates));
-                                    terminal.writer().flush();
-                                    reader.callWidget(LineReader.REDRAW_LINE);
-                                    reader.callWidget(LineReader.REDISPLAY);
+                            // Multiple candidates: compute LCP
+                            String lcp = candidates.get(0);
+                            for (String c : candidates) {
+                                while (!c.startsWith(lcp))
+                                    lcp = lcp.substring(0, lcp.length() - 1);
+                            }
+
+                            if (lcp.length() > currentWord.length()) {
+                                // LCP extends beyond current input: complete to LCP, no trailing char
+                                String prefix = word.isEmpty()
+                                        ? buffer
+                                        : buffer.substring(0, lastSpace + 1);
+                                reader.getBuffer().clear();
+                                reader.getBuffer().write(prefix + lcp);
+                                reader.callWidget(LineReader.REDRAW_LINE);
+                                reader.callWidget(LineReader.REDISPLAY);
+                            } else {
+                                // LCP == current input: bell on first TAB, list on second
+                                terminal.writer().print("\007");
+                                terminal.writer().flush();
+                                try {
+                                    int key = terminal.reader().read();
+                                    if (key == '\t') {
+                                        terminal.writer().println();
+                                        terminal.writer().println(String.join("  ", candidates));
+                                        terminal.writer().flush();
+                                        reader.callWidget(LineReader.REDRAW_LINE);
+                                        reader.callWidget(LineReader.REDISPLAY);
+                                    }
+                                } catch (java.io.IOException e) {
+                                    // ignore
                                 }
-                            } catch (java.io.IOException e) {
-                                // ignore
                             }
                         }
                     } catch (Exception e) {
