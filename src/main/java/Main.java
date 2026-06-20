@@ -326,14 +326,10 @@ public class Main {
             // Backslash handling
             // Backslash handling
             if (ch == '\\') {
-
-                // Inside single quotes: backslash is literal
                 if (inSingleQuote) {
                     current.append(ch);
-                    continue;
+                    continue; // ← add this
                 }
-
-                // Inside double quotes: only escape \, ", $, and newline
                 if (inDoubleQuote) {
                     if (i + 1 < input.length()) {
                         char next = input.charAt(i + 1);
@@ -344,10 +340,9 @@ public class Main {
                             current.append('\\');
                         }
                     }
-                    continue;
+                    continue; // ← add this
                 }
-
-                // Outside quotes: next character is taken literally
+                // Outside quotes
                 i++;
                 if (i < input.length()) {
                     current.append(input.charAt(i));
