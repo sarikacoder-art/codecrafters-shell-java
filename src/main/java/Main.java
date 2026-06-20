@@ -332,7 +332,7 @@ public class Main {
         while (true)
 
         {
-
+            reapJobs(terminal);
             String input = reader.readLine("$ ");
 
             if (input == null) {
@@ -504,28 +504,14 @@ public class Main {
                     completionSpecs.remove(cmd); // no-op if not present, no error
                 }
             } else if (command.equals("jobs")) {
-                List<Integer> toRemove = new ArrayList<>();
-                int size = backgroundJobs.size();
+                reapJobs(terminal); // reap and display Done jobs first
 
+                // Now list remaining running jobs
+                int size = backgroundJobs.size();
                 for (int i = 0; i < size; i++) {
                     long jobNumber = backgroundJobs.get(i)[0];
-                    Process proc = backgroundProcesses.get(i);
                     String cmd = backgroundCommands.get(i);
-
-                    boolean alive = proc.isAlive();
-                    String status;
-                    String displayCmd;
-                    if (alive) {
-                        status = "Running";
-                        displayCmd = cmd; // includes trailing &
-                    } else {
-                        status = "Done";
-                        // Remove trailing " &" for Done jobs
-                        displayCmd = cmd.endsWith(" &") ? cmd.substring(0, cmd.length() - 2) : cmd;
-                        toRemove.add(i);
-                    }
-
-                    String statusField = String.format("%-24s", status);
+                    String statusField = String.format("%-24s", "Running");
                     char marker;
                     if (i == size - 1)
                         marker = '+';
@@ -533,16 +519,7 @@ public class Main {
                         marker = '-';
                     else
                         marker = ' ';
-
-                    System.out.println("[" + jobNumber + "]" + marker + "  " + statusField + displayCmd);
-                }
-
-                // Remove done jobs in reverse order to preserve indices
-                for (int i = toRemove.size() - 1; i >= 0; i--) {
-                    int idx = toRemove.get(i);
-                    backgroundJobs.remove(idx);
-                    backgroundCommands.remove(idx);
-                    backgroundProcesses.remove(idx);
+                    System.out.println("[" + jobNumber + "]" + marker + "  " + statusField + cmd);
                 }
             }
 
@@ -804,5 +781,39 @@ public class Main {
                 errorFile,
                 append,
                 errorAppend);
+    }
+
+    private static void reapJobs(Terminal terminal) {
+        List<Integer> toRemove = new ArrayList<>();
+        int size = backgroundJobs.size();
+
+        for (int i = 0; i < size; i++) {
+            Process proc = backgroundProcesses.get(i);
+            if (!proc.isAlive()) {
+                long jobNumber = backgroundJobs.get(i)[0];
+                String cmd = backgroundCommands.get(i);
+                String displayCmd = cmd.endsWith(" &") ? cmd.substring(0, cmd.length() - 2) : cmd;
+                String statusField = String.format("%-24s", "Done");
+
+                char marker;
+                if (i == size - 1)
+                    marker = '+';
+                else if (i == size - 2)
+                    marker = '-';
+                else
+                    marker = ' ';
+
+                terminal.writer().println("[" + jobNumber + "]" + marker + "  " + statusField + displayCmd);
+                terminal.writer().flush();
+                toRemove.add(i);
+            }
+        }
+
+        for (int i = toRemove.size() - 1; i >= 0; i--) {
+            int idx = toRemove.get(i);
+            backgroundJobs.remove(idx);
+            backgroundCommands.remove(idx);
+            backgroundProcesses.remove(idx);
+        }
     }
 }
