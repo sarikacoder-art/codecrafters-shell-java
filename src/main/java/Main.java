@@ -18,7 +18,7 @@ public class Main {
 
         DefaultParser parser = new DefaultParser();
         parser.setEscapeChars(null); // don't let JLine eat backslashes
-        
+
         LineReader reader = LineReaderBuilder.builder()
                 .terminal(terminal)
                 .completer(new Completer() {
@@ -62,16 +62,7 @@ public class Main {
 
                     }
                 })
-                .parser(new DefaultParser() {
-                    @Override
-                    public ParsedLine parse(String line, int cursor, ParseContext context) {
-                        // Only parse for completion, return raw line otherwise
-                        if (context == ParseContext.COMPLETE) {
-                            return super.parse(line, cursor, context);
-                        }
-                        return new ArgumentList(line, List.of(line), 0, 0, cursor);
-                    }
-                })
+                .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true) 
                 .build();
 
         while (true) {
