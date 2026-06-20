@@ -113,8 +113,37 @@ public class Main {
                 Collections.sort(matches);
 
                 if (matches.size() == 1) {
+                    String match = matches.get(0);
+                    // Determine if the match is a directory
+                    File matchedFile;
+                    if (lastSlash >= 0) {
+                        pathPrefix = word.substring(0, lastSlash + 1);
+                        filePrefix = word.substring(lastSlash + 1);
+                        File dir = new File(currentDirectory, pathPrefix);
+                        File[] files = dir.listFiles();
+                        if (files != null) {
+                            for (File file : files) {
+                                if (file.getName().startsWith(filePrefix)) {
+                                    matches.add(pathPrefix + file.getName());
+                                }
+                            }
+                        }
+                    } else {
+                        pathPrefix = "";
+                        filePrefix = word;
+                        File cwd = new File(currentDirectory);
+                        File[] files = cwd.listFiles();
+                        if (files != null) {
+                            for (File file : files) {
+                                if (file.getName().startsWith(filePrefix)) {
+                                    matches.add(file.getName());
+                                }
+                            }
+                        }
+                    }
+                    String suffix = matchedFile.isDirectory() ? "/" : " ";
                     reader.getBuffer().clear();
-                    reader.getBuffer().write(buffer.substring(0, lastSpace + 1) + matches.get(0) + " ");
+                    reader.getBuffer().write(buffer.substring(0, lastSpace + 1) + match + suffix);
                     reader.callWidget(LineReader.REDRAW_LINE);
                     reader.callWidget(LineReader.REDISPLAY);
                 } else if (matches.isEmpty()) {
