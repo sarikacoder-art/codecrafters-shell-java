@@ -509,16 +509,22 @@ public class Main {
                 String executablePath = findExecutable(command);
 
                 if (executablePath != null) {
+
                     // Check if last token is &
 
-                    List<String> commandArgs = new ArrayList<>();
-                    commandArgs.add(executablePath);
+                    // Use sh -c with exec -a to set argv[0]
+                    List<String> shCommand = new ArrayList<>();
+                    shCommand.add("sh");
+                    shCommand.add("-c");
+                    // exec -a sets argv[0] to bare command name
+                    StringBuilder cmd = new StringBuilder("exec -a '");
+                    cmd.append(command.replace("'", "'\\''")).append("' ");
+                    cmd.append("'").append(executablePath.replace("'", "'\\''")).append("'");
                     for (int i = 1; i < parts.size(); i++) {
-                        commandArgs.add(parts.get(i));
+                        cmd.append(" '").append(parts.get(i).replace("'", "'\\''")).append("'");
                     }
-
-                    ProcessBuilder pb = new ProcessBuilder(commandArgs);
-                    pb.directory(new File(currentDirectory));
+                    shCommand.add(cmd.toString());
+                    ProcessBuilder pb = new ProcessBuilder(shCommand);
 
                     if (redirection.outputFile != null) {
                         if (redirection.append) {
