@@ -79,15 +79,13 @@ public class Main {
                 // Filename completion
                 List<String> matches = new ArrayList<>();
 
-                String dirPath;
-                String filePrefix;
-                String pathPrefix; // the part before the last slash to preserve in output
-
                 int lastSlash = word.lastIndexOf('/');
+                String pathPrefix;
+                String filePrefix;
+
                 if (lastSlash >= 0) {
                     pathPrefix = word.substring(0, lastSlash + 1);
                     filePrefix = word.substring(lastSlash + 1);
-                    // Resolve directory relative to cwd
                     File dir = new File(currentDirectory, pathPrefix);
                     File[] files = dir.listFiles();
                     if (files != null) {
@@ -112,7 +110,10 @@ public class Main {
                 }
                 Collections.sort(matches);
 
-                if (matches.size() == 1) {
+                if (matches.isEmpty()) {
+                    terminal.writer().print("\007");
+                    terminal.writer().flush();
+                } else if (matches.size() == 1) {
                     String match = matches.get(0);
                     File matchedFile = new File(currentDirectory, match);
                     String suffix = matchedFile.isDirectory() ? "/" : " ";
@@ -120,30 +121,41 @@ public class Main {
                     reader.getBuffer().write(buffer.substring(0, lastSpace + 1) + match + suffix);
                     reader.callWidget(LineReader.REDRAW_LINE);
                     reader.callWidget(LineReader.REDISPLAY);
-                } else if (matches.isEmpty()) {
-                    terminal.writer().print("\007");
-                    terminal.writer().flush();
                 } else {
-                    // Multiple matches: bell on first TAB, list on second
-                    terminal.writer().print("\007");
-                    terminal.writer().flush();
-                    try {
-                        int key = terminal.reader().read();
-                        if (key == '\t') {
-                            // Build display list with trailing / for directories
-                            List<String> display = new ArrayList<>();
-                            for (String match : matches) {
-                                File f = new File(currentDirectory, match);
-                                display.add(f.isDirectory() ? match + "/" : match);
+                    // Compute LCP across all matches
+                    String lcp = matches.get(0);
+                    for (String m : matches) {
+                        while (!m.startsWith(lcp))
+                            lcp = lcp.substring(0, lcp.length() - 1);
+                    }
+
+                    if (lcp.length() > word.length()) {
+                        // LCP extends beyond current input: complete to LCP (no trailing char)
+                        reader.getBuffer().clear();
+                        reader.getBuffer().write(buffer.substring(0, lastSpace + 1) + lcp);
+                        reader.callWidget(LineReader.REDRAW_LINE);
+                        reader.callWidget(LineReader.REDISPLAY);
+                    } else {
+                        // LCP == current input: bell on first TAB, list on second
+                        terminal.writer().print("\007");
+                        terminal.writer().flush();
+                        try {
+                            int key = terminal.reader().read();
+                            if (key == '\t') {
+                                List<String> display = new ArrayList<>();
+                                for (String match : matches) {
+                                    File f = new File(currentDirectory, match);
+                                    display.add(f.isDirectory() ? match + "/" : match);
+                                }
+                                terminal.writer().println();
+                                terminal.writer().println(String.join("  ", display));
+                                terminal.writer().flush();
+                                reader.callWidget(LineReader.REDRAW_LINE);
+                                reader.callWidget(LineReader.REDISPLAY);
                             }
-                            terminal.writer().println();
-                            terminal.writer().println(String.join("  ", display));
-                            terminal.writer().flush();
-                            reader.callWidget(LineReader.REDRAW_LINE);
-                            reader.callWidget(LineReader.REDISPLAY);
+                        } catch (java.io.IOException e) {
+                            // ignore
                         }
-                    } catch (java.io.IOException e) {
-                        // ignore
                     }
                 }
             } else {
