@@ -3,8 +3,10 @@ import java.io.FileOutputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.jline.reader.*;
@@ -14,6 +16,7 @@ import org.jline.terminal.*;
 public class Main {
 
     static String currentDirectory = System.getProperty("user.dir");
+    static Map<String, String> completionSpecs = new HashMap<>();
 
     public static void main(String[] args) throws Exception {
 
@@ -377,9 +380,17 @@ public class Main {
                     }
                 }
             } else if (command.equals("complete")) {
-                if (parts.size() >= 3 && parts.get(1).equals("-p")) {
+                if (parts.size() >= 4 && parts.get(1).equals("-C")) {
+                    String script = parts.get(2);
+                    String cmd = parts.get(3);
+                    completionSpecs.put(cmd, script);
+                } else if (parts.size() >= 3 && parts.get(1).equals("-p")) {
                     String cmd = parts.get(2);
-                    System.out.println("complete: " + cmd + ": no completion specification");
+                    if (completionSpecs.containsKey(cmd)) {
+                        System.out.println("complete -C '" + completionSpecs.get(cmd) + "' " + cmd);
+                    } else {
+                        System.out.println("complete: " + cmd + ": no completion specification");
+                    }
                 }
             }
 
