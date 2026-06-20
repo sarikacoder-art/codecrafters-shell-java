@@ -33,7 +33,7 @@ public class Main {
 
                         String word = line.word();
 
-                        for (String builtin : new String[] { "echo", "exit", "type", "pwd", "cd" }) {
+                        for (String builtin : new String[] { "echo", "exit", "type", "pwd", "cd", "complete" }) {
                             if (builtin.startsWith(word) && !word.equals(builtin)) {
                                 candidates.add(new Candidate(builtin, builtin, null, null, null, null, true));
                             }
@@ -363,11 +363,9 @@ public class Main {
                         typeCommand.equals("exit") ||
                         typeCommand.equals("type") ||
                         typeCommand.equals("pwd") ||
-                        typeCommand.equals("cd")) {
-
-                    System.out.println(
-                            typeCommand + " is a shell builtin");
-
+                        typeCommand.equals("cd") ||
+                        typeCommand.equals("complete")) {
+                    System.out.println(typeCommand + " is a shell builtin");
                 } else {
 
                     String path = findExecutable(typeCommand);
