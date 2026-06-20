@@ -17,8 +17,9 @@ public class Main {
 
     static String currentDirectory = System.getProperty("user.dir");
     static Map<String, String> completionSpecs = new HashMap<>();
-    static List<long[]> backgroundJobs = new ArrayList<>(); // [jobNumber, pid]
-    static List<String> backgroundCommands = new ArrayList<>(); // command strings
+    static List<long[]> backgroundJobs = new ArrayList<>();
+    static List<String> backgroundCommands = new ArrayList<>();
+    static List<Process> backgroundProcesses = new ArrayList<>();
     static int nextJobNumber = 1;
 
     public static void main(String[] args) throws Exception {
@@ -503,26 +504,45 @@ public class Main {
                     completionSpecs.remove(cmd); // no-op if not present, no error
                 }
             } else if (command.equals("jobs")) {
+                List<Integer> toRemove = new ArrayList<>();
                 int size = backgroundJobs.size();
+
                 for (int i = 0; i < size; i++) {
                     long jobNumber = backgroundJobs.get(i)[0];
-                    long pid = backgroundJobs.get(i)[1];
+                    Process proc = backgroundProcesses.get(i);
                     String cmd = backgroundCommands.get(i);
-                    ProcessHandle ph = ProcessHandle.of(pid).orElse(null);
-                    String status = (ph != null && ph.isAlive()) ? "Running" : "Done";
-                    String statusField = String.format("%-24s", status);
 
-                    // + for most recent, - for second most recent, space for rest
-                    char marker;
-                    if (i == size - 1) {
-                        marker = '+';
-                    } else if (i == size - 2) {
-                        marker = '-';
+                    boolean alive = proc.isAlive();
+                    String status;
+                    String displayCmd;
+                    if (alive) {
+                        status = "Running";
+                        displayCmd = cmd; // includes trailing &
                     } else {
-                        marker = ' ';
+                        status = "Done";
+                        // Remove trailing " &" for Done jobs
+                        displayCmd = cmd.endsWith(" &") ? cmd.substring(0, cmd.length() - 2) : cmd;
+                        toRemove.add(i);
                     }
 
-                    System.out.println("[" + jobNumber + "]" + marker + "  " + statusField + cmd);
+                    String statusField = String.format("%-24s", status);
+                    char marker;
+                    if (i == size - 1)
+                        marker = '+';
+                    else if (i == size - 2)
+                        marker = '-';
+                    else
+                        marker = ' ';
+
+                    System.out.println("[" + jobNumber + "]" + marker + "  " + statusField + displayCmd);
+                }
+
+                // Remove done jobs in reverse order to preserve indices
+                for (int i = toRemove.size() - 1; i >= 0; i--) {
+                    int idx = toRemove.get(i);
+                    backgroundJobs.remove(idx);
+                    backgroundCommands.remove(idx);
+                    backgroundProcesses.remove(idx);
                 }
             }
 
@@ -573,9 +593,9 @@ public class Main {
                         int jobNumber = nextJobNumber++;
                         long pid = process.pid();
                         backgroundJobs.add(new long[] { jobNumber, pid });
-                        // Build command string with & appended
                         String cmdString = String.join(" ", parts) + " &";
                         backgroundCommands.add(cmdString);
+                        backgroundProcesses.add(process);
                         System.out.println("[" + jobNumber + "] " + pid);
                     } else {
                         process.waitFor();
