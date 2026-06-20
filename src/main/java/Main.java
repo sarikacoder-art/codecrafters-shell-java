@@ -22,7 +22,6 @@ public class Main {
         LineReader reader = LineReaderBuilder.builder()
                 .terminal(terminal)
                 .completer(new Completer() {
-
                     @Override
                     public void complete(LineReader reader,
                             ParsedLine line,
@@ -30,39 +29,35 @@ public class Main {
 
                         String word = line.word();
 
-                        if ("echo".startsWith(word)
-                                && !word.equals("echo")) {
-
-                            candidates.add(
-                                    new Candidate(
-                                            "echo",
-                                            "echo",
-                                            null,
-                                            "echo",
-                                            null,
-                                            null,
-                                            true));
-
+                        // Builtin completions
+                        for (String builtin : new String[] { "echo", "exit", "type", "pwd", "cd" }) {
+                            if (builtin.startsWith(word) && !word.equals(builtin)) {
+                                candidates.add(new Candidate(builtin, builtin, null, null, null, null, true));
+                            }
                         }
 
-                        if ("exit".startsWith(word)
-                                && !word.equals("exit")) {
-
-                            candidates.add(
-                                    new Candidate(
-                                            "exit",
-                                            "exit",
-                                            null,
-                                            "exit",
-                                            null,
-                                            null,
-                                            true));
-
+                        // PATH executable completions
+                        String pathEnv = System.getenv("PATH");
+                        if (pathEnv != null) {
+                            for (String dir : pathEnv.split(File.pathSeparator)) {
+                                File folder = new File(dir);
+                                if (!folder.exists() || !folder.isDirectory())
+                                    continue;
+                                File[] files = folder.listFiles();
+                                if (files == null)
+                                    continue;
+                                for (File file : files) {
+                                    String name = file.getName();
+                                    if (name.startsWith(word) && !word.equals(name)
+                                            && file.canExecute() && file.isFile()) {
+                                        candidates.add(new Candidate(name, name, null, null, null, null, true));
+                                    }
+                                }
+                            }
                         }
-
                     }
                 })
-                .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true) 
+                .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true)
                 .build();
 
         while (true) {
