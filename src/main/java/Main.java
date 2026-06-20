@@ -351,61 +351,140 @@ public class Main {
 
             // Check for pipeline
             if (parts.contains("|")) {
-                // Split into pipeline stages
                 List<List<String>> stages = new ArrayList<>();
                 List<String> stageParts = new ArrayList<>();
                 for (String part : parts) {
                     if (part.equals("|")) {
                         stages.add(stageParts);
                         stageParts = new ArrayList<>();
-                    } else {
+                    } else
                         stageParts.add(part);
-                    }
                 }
                 stages.add(stageParts);
 
-                // Build ProcessBuilders for each stage
+                Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "complete", "jobs");
+
+                // Build list of ProcessBuilders (null = builtin stage)
                 List<ProcessBuilder> builders = new ArrayList<>();
+                List<Integer> builtinIndices = new ArrayList<>();
+
                 for (int s = 0; s < stages.size(); s++) {
                     List<String> stage = stages.get(s);
                     String stageCmd = stage.get(0);
-                    String execPath = findExecutable(stageCmd);
-                    if (execPath == null) {
-                        System.out.println(stageCmd + ": command not found");
-                        builders = null;
-                        break;
-                    }
-                    List<String> cmdArgs = new ArrayList<>();
-                    cmdArgs.add(execPath);
-                    for (int i = 1; i < stage.size(); i++)
-                        cmdArgs.add(stage.get(i));
 
-                    ProcessBuilder pb = new ProcessBuilder(cmdArgs);
-                    pb.directory(new File(currentDirectory));
-
-                    // First stage reads from terminal, last stage writes to terminal
-                    if (s == 0)
-                        pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
-                    if (s == stages.size() - 1) {
-                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    if (builtins.contains(stageCmd)) {
+                        // Placeholder — we'll handle builtins separately
+                        builtinIndices.add(s);
+                        builders.add(null);
                     } else {
+                        String execPath = findExecutable(stageCmd);
+                        if (execPath == null) {
+                            System.out.println(stageCmd + ": command not found");
+                            builders = null;
+                            break;
+                        }
+                        List<String> cmdArgs = new ArrayList<>();
+                        cmdArgs.add(execPath);
+                        for (int i = 1; i < stage.size(); i++)
+                            cmdArgs.add(stage.get(i));
+                        ProcessBuilder pb = new ProcessBuilder(cmdArgs);
+                        pb.directory(new File(currentDirectory));
                         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        builders.add(pb);
                     }
-                    builders.add(pb);
                 }
 
-                if (builders != null) {
-                    // startPipeline wires stdout→stdin between processes at the OS level
-                    List<Process> pipeline = ProcessBuilder.startPipeline(builders);
-                    // Wait for the last process to finish
+                if (builders == null) {
+                    continue;
+                }
+
+                // For all-external pipelines with no builtins, use startPipeline
+                if (builtinIndices.isEmpty()) {
+                    List<ProcessBuilder> realBuilders = new ArrayList<>(builders);
+                    realBuilders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+                    realBuilders.get(realBuilders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                    List<Process> pipeline = ProcessBuilder.startPipeline(realBuilders);
                     pipeline.get(pipeline.size() - 1).waitFor();
-                    // Then destroy any still-running upstream processes (e.g. tail -f)
-                    for (int i = 0; i < pipeline.size() - 1; i++) {
+                    for (int i = 0; i < pipeline.size() - 1; i++)
                         pipeline.get(i).destroy();
-                    }
+                    continue;
                 }
 
+                // Mixed pipeline: run stage by stage, threading data through byte arrays
+                byte[] stdinData = null; // input to current stage
+
+                for (int s = 0; s < stages.size(); s++) {
+                    List<String> stage = stages.get(s);
+                    String stageCmd = stage.get(0);
+                    boolean isLast = (s == stages.size() - 1);
+                    boolean isBuiltin = builtins.contains(stageCmd);
+
+                    if (isBuiltin) {
+                        // Capture builtin output to byte array (unless last stage)
+                        java.io.ByteArrayOutputStream baos = isLast ? null : new java.io.ByteArrayOutputStream();
+                        PrintStream outStream = isLast ? System.out : new PrintStream(baos);
+                        PrintStream oldOut = System.out;
+                        System.setOut(outStream);
+
+                        // Execute builtin
+                        if (stageCmd.equals("echo")) {
+                            StringBuilder sb = new StringBuilder();
+                            for (int i = 1; i < stage.size(); i++) {
+                                sb.append(stage.get(i));
+                                if (i < stage.size() - 1)
+                                    sb.append(" ");
+                            }
+                            System.out.println(sb);
+                        } else if (stageCmd.equals("pwd")) {
+                            System.out.println(currentDirectory);
+                        } else if (stageCmd.equals("type")) {
+                            String typeCmd = stage.get(1);
+                            if (Set.of("echo", "exit", "type", "pwd", "cd", "complete", "jobs").contains(typeCmd)) {
+                                System.out.println(typeCmd + " is a shell builtin");
+                            } else {
+                                String p = findExecutable(typeCmd);
+                                System.out.println(p != null ? typeCmd + " is " + p : typeCmd + ": not found");
+                            }
+                        }
+                        // Add other builtins as needed
+
+                        System.setOut(oldOut);
+                        stdinData = isLast ? null : baos.toByteArray();
+
+                    } else {
+                        ProcessBuilder pb = builders.get(s);
+                        if (stdinData != null) {
+                            pb.redirectInput(ProcessBuilder.Redirect.PIPE);
+                        } else {
+                            pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                        }
+                        if (isLast) {
+                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        } else {
+                            pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
+                        }
+
+                        Process proc = pb.start();
+
+                        if (stdinData != null) {
+                            final byte[] data = stdinData;
+                            Thread writer = new Thread(() -> {
+                                try {
+                                    proc.getOutputStream().write(data);
+                                    proc.getOutputStream().close();
+                                } catch (IOException e) {
+                                    /* ignore */ }
+                            });
+                            writer.setDaemon(true);
+                            writer.start();
+                        }
+
+                        if (!isLast) {
+                            stdinData = proc.getInputStream().readAllBytes();
+                        }
+                        proc.waitFor();
+                    }
+                }
                 continue;
             }
 
