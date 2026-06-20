@@ -487,6 +487,9 @@ public class Main {
                     } else {
                         System.out.println("complete: " + cmd + ": no completion specification");
                     }
+                } else if (parts.size() >= 3 && parts.get(1).equals("-r")) {
+                    String cmd = parts.get(2);
+                    completionSpecs.remove(cmd); // no-op if not present, no error
                 }
             }
 
