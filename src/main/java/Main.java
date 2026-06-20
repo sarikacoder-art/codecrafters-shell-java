@@ -104,26 +104,29 @@ public class Main {
                 reader.callWidget(LineReader.REDRAW_LINE);
                 reader.callWidget(LineReader.REDISPLAY);
             } else if (matches.size() > 1) {
-                // Multiple matches: bell on first TAB, list on second TAB
                 terminal.writer().print("\007");
                 terminal.writer().flush();
-                // Read next key
-                int key = terminal.reader().read();
-                if (key == '\t') {
-                    terminal.writer().println();
-                    terminal.writer().println(String.join("  ", matches));
-                    terminal.writer().flush();
-                    reader.callWidget(LineReader.REDRAW_LINE);
-                    reader.callWidget(LineReader.REDISPLAY);
+                try {
+                    int key = terminal.reader().read();
+                    if (key == '\t') {
+                        terminal.writer().println();
+                        terminal.writer().println(String.join("  ", matches));
+                        terminal.writer().flush();
+                        reader.callWidget(LineReader.REDRAW_LINE);
+                        reader.callWidget(LineReader.REDISPLAY);
+                    }
+                } catch (java.io.IOException e) {
+                    // ignore read error
                 }
             }
             return true;
         });
 
-        reader.getKeyMaps().get(LineReader.MAIN).bind(
-                new org.jline.reader.Reference("my-complete"), "\t");
+        reader.getKeyMaps().get(LineReader.MAIN).bind(new org.jline.reader.Reference("my-complete"), "\t");
 
-        while (true) {
+        while (true)
+
+        {
 
             String input = reader.readLine("$ ");
 
