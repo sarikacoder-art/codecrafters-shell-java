@@ -58,8 +58,12 @@ public class Main {
                     }
                 })
                 .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true)
+                .option(LineReader.Option.AUTO_LIST, false) // don't auto-list on first TAB
+                .option(LineReader.Option.AUTO_MENU, false) // don't show interactive menu
+                .option(LineReader.Option.RECOGNIZE_EXACT, false) // don't auto-complete unique matches silently
+                .variable(LineReader.BELL_STYLE, "audible") // enable bell
                 .build();
-
+                
         while (true) {
 
             String input = reader.readLine("$ ");
