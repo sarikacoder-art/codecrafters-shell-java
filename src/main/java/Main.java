@@ -107,7 +107,6 @@ public class Main {
                         if (!output.isEmpty()) {
                             String candidate = output.lines().findFirst().orElse("").trim();
                             if (!candidate.isEmpty()) {
-                                // Replace the current word with the candidate
                                 String prefix = word.isEmpty()
                                         ? buffer
                                         : buffer.substring(0, lastSpace + 1);
@@ -115,10 +114,18 @@ public class Main {
                                 reader.getBuffer().write(prefix + candidate + " ");
                                 reader.callWidget(LineReader.REDRAW_LINE);
                                 reader.callWidget(LineReader.REDISPLAY);
+                            } else {
+                                terminal.writer().print("\007");
+                                terminal.writer().flush();
                             }
+                        } else {
+                            // No output from completer: ring bell
+                            terminal.writer().print("\007");
+                            terminal.writer().flush();
                         }
                     } catch (Exception e) {
-                        // ignore completer errors
+                        terminal.writer().print("\007");
+                        terminal.writer().flush();
                     }
                     return true;
                 }
