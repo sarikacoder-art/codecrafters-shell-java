@@ -353,88 +353,60 @@ public class Main {
             if (parts.contains("|")) {
                 // Split into pipeline stages
                 List<List<String>> stages = new ArrayList<>();
-                List<String> current = new ArrayList<>();
+                List<String> stageParts = new ArrayList<>();
                 for (String part : parts) {
                     if (part.equals("|")) {
-                        stages.add(current);
-                        current = new ArrayList<>();
+                        stages.add(stageParts);
+                        stageParts = new ArrayList<>();
                     } else {
-                        current.add(part);
+                        stageParts.add(part);
                     }
                 }
-                stages.add(current);
+                stages.add(stageParts);
 
-                // Build and connect processes
-                List<Process> pipelineProcesses = new ArrayList<>();
-                Process prevProcess = null;
-
+                // Build ProcessBuilders for each stage
+                List<ProcessBuilder> builders = new ArrayList<>();
                 for (int s = 0; s < stages.size(); s++) {
-                    List<String> stageParts = stages.get(s);
-                    String stageCmd = stageParts.get(0);
+                    List<String> stage = stages.get(s);
+                    String stageCmd = stage.get(0);
                     String execPath = findExecutable(stageCmd);
                     if (execPath == null) {
                         System.out.println(stageCmd + ": command not found");
+                        builders = null;
                         break;
                     }
-
                     List<String> cmdArgs = new ArrayList<>();
                     cmdArgs.add(execPath);
-                    for (int i = 1; i < stageParts.size(); i++) {
-                        cmdArgs.add(stageParts.get(i));
-                    }
+                    for (int i = 1; i < stage.size(); i++)
+                        cmdArgs.add(stage.get(i));
 
                     ProcessBuilder pb = new ProcessBuilder(cmdArgs);
                     pb.directory(new File(currentDirectory));
 
-                    if (prevProcess != null) {
-                        // Pipe previous stdout to this stdin
-                        pb.redirectInput(ProcessBuilder.Redirect.PIPE);
-                    } else {
+                    // First stage reads from terminal, last stage writes to terminal
+                    if (s == 0)
                         pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
-                    }
-
                     if (s == stages.size() - 1) {
-                        // Last stage: output to terminal
                         pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     } else {
-                        // Middle stages: pipe output to next
-                        pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
                         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     }
-
-                    Process proc = pb.start();
-
-                    // Connect previous process stdout to this process stdin
-                    if (prevProcess != null) {
-                        final Process prev = prevProcess;
-                        final Process next = proc;
-                        Thread piper = new Thread(() -> {
-                            try {
-                                prev.getInputStream().transferTo(next.getOutputStream());
-                                next.getOutputStream().close();
-                            } catch (IOException e) {
-                                // ignore broken pipe
-                            }
-                        });
-                        piper.setDaemon(true);
-                        piper.start();
-                    }
-
-                    pipelineProcesses.add(proc);
-                    prevProcess = proc;
+                    builders.add(pb);
                 }
 
-                // Wait for all pipeline processes to finish
-                for (Process proc : pipelineProcesses) {
-                    try {
-                        proc.waitFor();
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
+                if (builders != null) {
+                    // startPipeline wires stdout→stdin between processes at the OS level
+                    List<Process> pipeline = ProcessBuilder.startPipeline(builders);
+                    // Wait for the last process to finish
+                    pipeline.get(pipeline.size() - 1).waitFor();
+                    // Then destroy any still-running upstream processes (e.g. tail -f)
+                    for (int i = 0; i < pipeline.size() - 1; i++) {
+                        pipeline.get(i).destroy();
                     }
                 }
 
-                continue; // skip normal command handling
+                continue;
             }
 
             // Normal (non-pipeline) handling continues below...
