@@ -504,14 +504,14 @@ public class Main {
                     completionSpecs.remove(cmd); // no-op if not present, no error
                 }
             } else if (command.equals("jobs")) {
-                reapJobs(terminal); // reap and display Done jobs first
-
-                // Now list remaining running jobs
+                List<Integer> toRemove = new ArrayList<>();
                 int size = backgroundJobs.size();
+
                 for (int i = 0; i < size; i++) {
                     long jobNumber = backgroundJobs.get(i)[0];
+                    Process proc = backgroundProcesses.get(i);
                     String cmd = backgroundCommands.get(i);
-                    String statusField = String.format("%-24s", "Running");
+
                     char marker;
                     if (i == size - 1)
                         marker = '+';
@@ -519,7 +519,29 @@ public class Main {
                         marker = '-';
                     else
                         marker = ' ';
-                    System.out.println("[" + jobNumber + "]" + marker + "  " + statusField + cmd);
+
+                    boolean alive = proc.isAlive();
+                    String status;
+                    String displayCmd;
+                    if (alive) {
+                        status = "Running";
+                        displayCmd = cmd;
+                    } else {
+                        status = "Done";
+                        displayCmd = cmd.endsWith(" &") ? cmd.substring(0, cmd.length() - 2) : cmd;
+                        toRemove.add(i);
+                    }
+
+                    String statusField = String.format("%-24s", status);
+                    System.out.println("[" + jobNumber + "]" + marker + "  " + statusField + displayCmd);
+                }
+
+                // Remove done jobs in reverse order
+                for (int i = toRemove.size() - 1; i >= 0; i--) {
+                    int idx = toRemove.get(i);
+                    backgroundJobs.remove(idx);
+                    backgroundCommands.remove(idx);
+                    backgroundProcesses.remove(idx);
                 }
             }
 
