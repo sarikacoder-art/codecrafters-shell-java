@@ -510,11 +510,6 @@ public class Main {
 
                 if (executablePath != null) {
                     // Check if last token is &
-                    boolean background = false;
-                    if (parts.get(parts.size() - 1).equals("&")) {
-                        background = true;
-                        parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
-                    }
 
                     List<String> commandArgs = new ArrayList<>();
                     commandArgs.add(executablePath);
