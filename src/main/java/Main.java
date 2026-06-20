@@ -97,33 +97,45 @@ public class Main {
             }
             Collections.sort(matches);
 
-            if (matches.size() == 1) {
-    // Unique match: complete it
-    reader.getBuffer().clear();
-    reader.getBuffer().write(matches.get(0) + " ");
-    reader.callWidget(LineReader.REDRAW_LINE);
-    reader.callWidget(LineReader.REDISPLAY);
-} else if (matches.size() == 0) {
-    // No matches: just ring the bell
-    terminal.writer().print("\007");
-    terminal.writer().flush();
-} else {
-    // Multiple matches: bell on first TAB, list on second TAB
-    terminal.writer().print("\007");
-    terminal.writer().flush();
-    try {
-        int key = terminal.reader().read();
-        if (key == '\t') {
-            terminal.writer().println();
-            terminal.writer().println(String.join("  ", matches));
-            terminal.writer().flush();
-            reader.callWidget(LineReader.REDRAW_LINE);
-            reader.callWidget(LineReader.REDISPLAY);
-        }
-    } catch (java.io.IOException e) {
-        // ignore read error
-    }
-}
+            if (matches.isEmpty()) {
+                // No matches: ring bell
+                terminal.writer().print("\007");
+                terminal.writer().flush();
+            } else {
+                // Compute longest common prefix of all matches
+                String lcp = matches.get(0);
+                for (String m : matches) {
+                    while (!m.startsWith(lcp)) {
+                        lcp = lcp.substring(0, lcp.length() - 1);
+                    }
+                }
+
+                if (lcp.length() > word.length()) {
+                    // LCP extends beyond what's typed: complete to LCP
+                    String completion = lcp;
+                    boolean unique = matches.size() == 1;
+                    reader.getBuffer().clear();
+                    reader.getBuffer().write(completion + (unique ? " " : ""));
+                    reader.callWidget(LineReader.REDRAW_LINE);
+                    reader.callWidget(LineReader.REDISPLAY);
+                } else {
+                    // LCP == what's already typed: bell on first TAB, list on second
+                    terminal.writer().print("\007");
+                    terminal.writer().flush();
+                    try {
+                        int key = terminal.reader().read();
+                        if (key == '\t') {
+                            terminal.writer().println();
+                            terminal.writer().println(String.join("  ", matches));
+                            terminal.writer().flush();
+                            reader.callWidget(LineReader.REDRAW_LINE);
+                            reader.callWidget(LineReader.REDISPLAY);
+                        }
+                    } catch (java.io.IOException e) {
+                        // ignore
+                    }
+                }
+            }
             return true;
         });
 
