@@ -1,5 +1,6 @@
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -341,13 +342,102 @@ public class Main {
 
             List<String> parts = parseCommand(input);
 
-            // Strip background & before redirection handling
+            // Strip background &
             boolean background = false;
             if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
                 background = true;
                 parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
             }
 
+            // Check for pipeline
+            if (parts.contains("|")) {
+                // Split into pipeline stages
+                List<List<String>> stages = new ArrayList<>();
+                List<String> current = new ArrayList<>();
+                for (String part : parts) {
+                    if (part.equals("|")) {
+                        stages.add(current);
+                        current = new ArrayList<>();
+                    } else {
+                        current.add(part);
+                    }
+                }
+                stages.add(current);
+
+                // Build and connect processes
+                List<Process> pipelineProcesses = new ArrayList<>();
+                Process prevProcess = null;
+
+                for (int s = 0; s < stages.size(); s++) {
+                    List<String> stageParts = stages.get(s);
+                    String stageCmd = stageParts.get(0);
+                    String execPath = findExecutable(stageCmd);
+                    if (execPath == null) {
+                        System.out.println(stageCmd + ": command not found");
+                        break;
+                    }
+
+                    List<String> cmdArgs = new ArrayList<>();
+                    cmdArgs.add(execPath);
+                    for (int i = 1; i < stageParts.size(); i++) {
+                        cmdArgs.add(stageParts.get(i));
+                    }
+
+                    ProcessBuilder pb = new ProcessBuilder(cmdArgs);
+                    pb.directory(new File(currentDirectory));
+
+                    if (prevProcess != null) {
+                        // Pipe previous stdout to this stdin
+                        pb.redirectInput(ProcessBuilder.Redirect.PIPE);
+                    } else {
+                        pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                    }
+
+                    if (s == stages.size() - 1) {
+                        // Last stage: output to terminal
+                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    } else {
+                        // Middle stages: pipe output to next
+                        pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    }
+
+                    Process proc = pb.start();
+
+                    // Connect previous process stdout to this process stdin
+                    if (prevProcess != null) {
+                        final Process prev = prevProcess;
+                        final Process next = proc;
+                        Thread piper = new Thread(() -> {
+                            try {
+                                prev.getInputStream().transferTo(next.getOutputStream());
+                                next.getOutputStream().close();
+                            } catch (IOException e) {
+                                // ignore broken pipe
+                            }
+                        });
+                        piper.setDaemon(true);
+                        piper.start();
+                    }
+
+                    pipelineProcesses.add(proc);
+                    prevProcess = proc;
+                }
+
+                // Wait for all pipeline processes to finish
+                for (Process proc : pipelineProcesses) {
+                    try {
+                        proc.waitFor();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+
+                continue; // skip normal command handling
+            }
+
+            // Normal (non-pipeline) handling continues below...
             Redirection redirection = handleRedirection(parts);
             parts = redirection.commandParts;
 
