@@ -589,7 +589,19 @@ public class Main {
                     Process process = pb.start();
 
                     if (background) {
-                        int jobNumber = nextJobNumber++;
+                        // Calculate next job number: 1 if table empty, else max+1
+                        int jobNumber;
+                        if (backgroundJobs.isEmpty()) {
+                            jobNumber = 1;
+                        } else {
+                            int max = 0;
+                            for (long[] job : backgroundJobs) {
+                                if (job[0] > max)
+                                    max = (int) job[0];
+                            }
+                            jobNumber = max + 1;
+                        }
+
                         long pid = process.pid();
                         backgroundJobs.add(new long[] { jobNumber, pid });
                         String cmdString = String.join(" ", parts) + " &";
