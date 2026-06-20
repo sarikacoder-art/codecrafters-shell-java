@@ -78,19 +78,41 @@ public class Main {
             if (isArgument) {
                 // Filename completion
                 List<String> matches = new ArrayList<>();
-                File cwd = new File(currentDirectory);
-                File[] files = cwd.listFiles();
-                if (files != null) {
-                    for (File file : files) {
-                        if (file.getName().startsWith(word)) {
-                            matches.add(file.getName());
+
+                String dirPath;
+                String filePrefix;
+                String pathPrefix; // the part before the last slash to preserve in output
+
+                int lastSlash = word.lastIndexOf('/');
+                if (lastSlash >= 0) {
+                    pathPrefix = word.substring(0, lastSlash + 1);
+                    filePrefix = word.substring(lastSlash + 1);
+                    // Resolve directory relative to cwd
+                    File dir = new File(currentDirectory, pathPrefix);
+                    File[] files = dir.listFiles();
+                    if (files != null) {
+                        for (File file : files) {
+                            if (file.getName().startsWith(filePrefix)) {
+                                matches.add(pathPrefix + file.getName());
+                            }
+                        }
+                    }
+                } else {
+                    pathPrefix = "";
+                    filePrefix = word;
+                    File cwd = new File(currentDirectory);
+                    File[] files = cwd.listFiles();
+                    if (files != null) {
+                        for (File file : files) {
+                            if (file.getName().startsWith(filePrefix)) {
+                                matches.add(file.getName());
+                            }
                         }
                     }
                 }
                 Collections.sort(matches);
 
                 if (matches.size() == 1) {
-                    // Complete the filename with trailing space
                     reader.getBuffer().clear();
                     reader.getBuffer().write(buffer.substring(0, lastSpace + 1) + matches.get(0) + " ");
                     reader.callWidget(LineReader.REDRAW_LINE);
@@ -99,7 +121,6 @@ public class Main {
                     terminal.writer().print("\007");
                     terminal.writer().flush();
                 } else {
-                    // Multiple matches: bell then list
                     terminal.writer().print("\007");
                     terminal.writer().flush();
                     try {
