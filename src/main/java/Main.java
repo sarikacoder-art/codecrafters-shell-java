@@ -503,16 +503,26 @@ public class Main {
                     completionSpecs.remove(cmd); // no-op if not present, no error
                 }
             } else if (command.equals("jobs")) {
-                for (int i = 0; i < backgroundJobs.size(); i++) {
+                int size = backgroundJobs.size();
+                for (int i = 0; i < size; i++) {
                     long jobNumber = backgroundJobs.get(i)[0];
                     long pid = backgroundJobs.get(i)[1];
                     String cmd = backgroundCommands.get(i);
-                    // Check if process is still running
                     ProcessHandle ph = ProcessHandle.of(pid).orElse(null);
                     String status = (ph != null && ph.isAlive()) ? "Running" : "Done";
-                    // Status field padded to 24 chars total
                     String statusField = String.format("%-24s", status);
-                    System.out.println("[" + jobNumber + "]+  " + statusField + cmd);
+
+                    // + for most recent, - for second most recent, space for rest
+                    char marker;
+                    if (i == size - 1) {
+                        marker = '+';
+                    } else if (i == size - 2) {
+                        marker = '-';
+                    } else {
+                        marker = ' ';
+                    }
+
+                    System.out.println("[" + jobNumber + "]" + marker + "  " + statusField + cmd);
                 }
             }
 
