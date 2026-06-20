@@ -17,6 +17,8 @@ public class Main {
 
     static String currentDirectory = System.getProperty("user.dir");
     static Map<String, String> completionSpecs = new HashMap<>();
+    static List<long[]> backgroundJobs = new ArrayList<>(); // [jobNumber, pid]
+    static int nextJobNumber = 1;
 
     public static void main(String[] args) throws Exception {
 
@@ -337,8 +339,14 @@ public class Main {
 
             List<String> parts = parseCommand(input);
 
-            Redirection redirection = handleRedirection(parts);
+            // Strip background & before redirection handling
+            boolean background = false;
+            if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
+                background = true;
+                parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
+            }
 
+            Redirection redirection = handleRedirection(parts);
             parts = redirection.commandParts;
 
             String command = parts.get(0);
@@ -498,74 +506,59 @@ public class Main {
             }
 
             else {
-
                 String executablePath = findExecutable(command);
 
                 if (executablePath != null) {
+                    // Check if last token is &
+                    boolean background = false;
+                    if (parts.get(parts.size() - 1).equals("&")) {
+                        background = true;
+                        parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
+                    }
 
                     List<String> commandArgs = new ArrayList<>();
-
-                    commandArgs.add(command);
-
+                    commandArgs.add(executablePath);
                     for (int i = 1; i < parts.size(); i++) {
-
                         commandArgs.add(parts.get(i));
                     }
 
                     ProcessBuilder pb = new ProcessBuilder(commandArgs);
-
                     pb.directory(new File(currentDirectory));
 
                     if (redirection.outputFile != null) {
-
                         if (redirection.append) {
-
-                            pb.redirectOutput(
-                                    ProcessBuilder.Redirect.appendTo(
-                                            new File(redirection.outputFile)));
-
+                            pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirection.outputFile)));
                         } else {
-
-                            pb.redirectOutput(
-                                    new File(redirection.outputFile));
-
+                            pb.redirectOutput(new File(redirection.outputFile));
                         }
-
                     } else {
-
                         pb.inheritIO();
-
                     }
 
                     if (redirection.errorFile != null) {
-
                         if (redirection.errorAppend) {
-
-                            pb.redirectError(
-                                    ProcessBuilder.Redirect.appendTo(
-                                            new File(redirection.errorFile)));
-
+                            pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirection.errorFile)));
                         } else {
-
-                            pb.redirectError(
-                                    new File(redirection.errorFile));
-
+                            pb.redirectError(new File(redirection.errorFile));
                         }
-
                     } else {
-
-                        pb.redirectError(
-                                ProcessBuilder.Redirect.INHERIT);
-
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     }
+
                     Process process = pb.start();
 
-                    process.waitFor();
+                    if (background) {
+                        int jobNumber = nextJobNumber++;
+                        long pid = process.pid();
+                        backgroundJobs.add(new long[] { jobNumber, pid });
+                        System.out.println("[" + jobNumber + "] " + pid);
+                        // Don't wait — return to prompt immediately
+                    } else {
+                        process.waitFor();
+                    }
 
                 } else {
-
-                    System.out.println(
-                            command + ": command not found");
+                    System.out.println(command + ": command not found");
                 }
             }
         }
