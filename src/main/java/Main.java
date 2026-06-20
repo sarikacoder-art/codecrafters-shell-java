@@ -324,53 +324,36 @@ public class Main {
             char ch = input.charAt(i);
 
             // Backslash handling
+            // Backslash handling
             if (ch == '\\') {
 
-                // Outside quotes
-                if (!inSingleQuote && !inDoubleQuote) {
-
-                    i++;
-
-                    if (i < input.length()) {
-                        current.append(input.charAt(i));
-                    }
-
+                // Inside single quotes: backslash is literal
+                if (inSingleQuote) {
+                    current.append(ch);
                     continue;
                 }
 
-                // Inside double quotes
-                else if (inDoubleQuotes) {
-
-                    if (c == '\\' && i + 1 < input.length()) {
-
+                // Inside double quotes: only escape \, ", $, and newline
+                if (inDoubleQuote) {
+                    if (i + 1 < input.length()) {
                         char next = input.charAt(i + 1);
-
                         if (next == '"' || next == '\\') {
-
                             current.append(next);
-
                             i++;
-
                         } else {
-
-                            // backslash stays literal for other characters
                             current.append('\\');
-
                         }
-
-                    } else if (c == '"') {
-
-                        inDoubleQuotes = false;
-
-                    } else {
-
-                        current.append(c);
-
                     }
-
+                    continue;
                 }
-            }
 
+                // Outside quotes: next character is taken literally
+                i++;
+                if (i < input.length()) {
+                    current.append(input.charAt(i));
+                }
+                continue;
+            }
             // Single quote toggle
             if (ch == '\'' && !inDoubleQuote) {
 
