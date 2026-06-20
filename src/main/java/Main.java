@@ -124,13 +124,20 @@ public class Main {
                     terminal.writer().print("\007");
                     terminal.writer().flush();
                 } else {
+                    // Multiple matches: bell on first TAB, list on second
                     terminal.writer().print("\007");
                     terminal.writer().flush();
                     try {
                         int key = terminal.reader().read();
                         if (key == '\t') {
+                            // Build display list with trailing / for directories
+                            List<String> display = new ArrayList<>();
+                            for (String match : matches) {
+                                File f = new File(currentDirectory, match);
+                                display.add(f.isDirectory() ? match + "/" : match);
+                            }
                             terminal.writer().println();
-                            terminal.writer().println(String.join("  ", matches));
+                            terminal.writer().println(String.join("  ", display));
                             terminal.writer().flush();
                             reader.callWidget(LineReader.REDRAW_LINE);
                             reader.callWidget(LineReader.REDISPLAY);
