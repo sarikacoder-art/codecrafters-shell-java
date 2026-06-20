@@ -68,58 +68,38 @@ public class Main {
 
         // Custom TAB widget: bell on first press, list on second
         reader.getWidgets().put("my-complete", () -> {
-            String word = reader.getBuffer().toString().trim();
+            String buffer = reader.getBuffer().toString();
 
-            // Collect matching candidates
-            List<String> matches = new ArrayList<>();
-            for (String builtin : new String[] { "echo", "exit", "type", "pwd", "cd" }) {
-                if (builtin.startsWith(word) && !word.equals(builtin))
-                    matches.add(builtin);
-            }
-            String pathEnv = System.getenv("PATH");
-            if (pathEnv != null) {
-                Set<String> seen = new HashSet<>(matches);
-                for (String dir : pathEnv.split(File.pathSeparator)) {
-                    File folder = new File(dir);
-                    if (!folder.exists() || !folder.isDirectory())
-                        continue;
-                    File[] files = folder.listFiles();
-                    if (files == null)
-                        continue;
+            // Determine if we're completing a command or a filename argument
+            int lastSpace = buffer.lastIndexOf(' ');
+            boolean isArgument = lastSpace >= 0;
+            String word = isArgument ? buffer.substring(lastSpace + 1) : buffer.trim();
+
+            if (isArgument) {
+                // Filename completion
+                List<String> matches = new ArrayList<>();
+                File cwd = new File(currentDirectory);
+                File[] files = cwd.listFiles();
+                if (files != null) {
                     for (File file : files) {
-                        String name = file.getName();
-                        if (name.startsWith(word) && !word.equals(name)
-                                && file.canExecute() && file.isFile() && seen.add(name)) {
-                            matches.add(name);
+                        if (file.getName().startsWith(word)) {
+                            matches.add(file.getName());
                         }
                     }
                 }
-            }
-            Collections.sort(matches);
+                Collections.sort(matches);
 
-            if (matches.isEmpty()) {
-                // No matches: ring bell
-                terminal.writer().print("\007");
-                terminal.writer().flush();
-            } else {
-                // Compute longest common prefix of all matches
-                String lcp = matches.get(0);
-                for (String m : matches) {
-                    while (!m.startsWith(lcp)) {
-                        lcp = lcp.substring(0, lcp.length() - 1);
-                    }
-                }
-
-                if (lcp.length() > word.length()) {
-                    // LCP extends beyond what's typed: complete to LCP
-                    String completion = lcp;
-                    boolean unique = matches.size() == 1;
+                if (matches.size() == 1) {
+                    // Complete the filename with trailing space
                     reader.getBuffer().clear();
-                    reader.getBuffer().write(completion + (unique ? " " : ""));
+                    reader.getBuffer().write(buffer.substring(0, lastSpace + 1) + matches.get(0) + " ");
                     reader.callWidget(LineReader.REDRAW_LINE);
                     reader.callWidget(LineReader.REDISPLAY);
+                } else if (matches.isEmpty()) {
+                    terminal.writer().print("\007");
+                    terminal.writer().flush();
                 } else {
-                    // LCP == what's already typed: bell on first TAB, list on second
+                    // Multiple matches: bell then list
                     terminal.writer().print("\007");
                     terminal.writer().flush();
                     try {
@@ -133,6 +113,67 @@ public class Main {
                         }
                     } catch (java.io.IOException e) {
                         // ignore
+                    }
+                }
+            } else {
+                // Command completion (existing logic)
+                List<String> matches = new ArrayList<>();
+                for (String builtin : new String[] { "echo", "exit", "type", "pwd", "cd" }) {
+                    if (builtin.startsWith(word) && !word.equals(builtin))
+                        matches.add(builtin);
+                }
+                String pathEnv = System.getenv("PATH");
+                if (pathEnv != null) {
+                    Set<String> seen = new HashSet<>(matches);
+                    for (String dir : pathEnv.split(File.pathSeparator)) {
+                        File folder = new File(dir);
+                        if (!folder.exists() || !folder.isDirectory())
+                            continue;
+                        File[] files = folder.listFiles();
+                        if (files == null)
+                            continue;
+                        for (File file : files) {
+                            String name = file.getName();
+                            if (name.startsWith(word) && !word.equals(name)
+                                    && file.canExecute() && file.isFile() && seen.add(name)) {
+                                matches.add(name);
+                            }
+                        }
+                    }
+                }
+                Collections.sort(matches);
+
+                if (matches.isEmpty()) {
+                    terminal.writer().print("\007");
+                    terminal.writer().flush();
+                } else {
+                    String lcp = matches.get(0);
+                    for (String m : matches) {
+                        while (!m.startsWith(lcp))
+                            lcp = lcp.substring(0, lcp.length() - 1);
+                    }
+
+                    if (lcp.length() > word.length()) {
+                        boolean unique = matches.size() == 1;
+                        reader.getBuffer().clear();
+                        reader.getBuffer().write(lcp + (unique ? " " : ""));
+                        reader.callWidget(LineReader.REDRAW_LINE);
+                        reader.callWidget(LineReader.REDISPLAY);
+                    } else {
+                        terminal.writer().print("\007");
+                        terminal.writer().flush();
+                        try {
+                            int key = terminal.reader().read();
+                            if (key == '\t') {
+                                terminal.writer().println();
+                                terminal.writer().println(String.join("  ", matches));
+                                terminal.writer().flush();
+                                reader.callWidget(LineReader.REDRAW_LINE);
+                                reader.callWidget(LineReader.REDISPLAY);
+                            }
+                        } catch (java.io.IOException e) {
+                            // ignore
+                        }
                     }
                 }
             }
