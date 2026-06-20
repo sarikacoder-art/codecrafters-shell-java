@@ -80,15 +80,26 @@ public class Main {
 
             if (isArgument) {
                 // Check if there's a registered completer for this command
-                String commandName = buffer.substring(0, lastSpace).trim();
-                // Get just the base command (first word)
-                commandName = commandName.split("\\s+")[0];
+                String[] bufferParts = buffer.trim().split("\\s+");
+                String commandName = bufferParts[0];
 
-                if (word.isEmpty() && completionSpecs.containsKey(commandName)) {
-                    // Run the completer script
+                if (completionSpecs.containsKey(commandName)) {
                     String script = completionSpecs.get(commandName);
+
+                    // argv[2]: word being completed (may be empty)
+                    String currentWord = word;
+                    // argv[3]: word before current word
+                    String prevWord = "";
+                    if (word.isEmpty()) {
+                        // cursor after space: previous word is last token in buffer
+                        prevWord = bufferParts.length > 1 ? bufferParts[bufferParts.length - 1] : "";
+                    } else {
+                        // cursor mid-word: previous word is second-to-last token
+                        prevWord = bufferParts.length > 2 ? bufferParts[bufferParts.length - 2] : "";
+                    }
+
                     try {
-                        ProcessBuilder pb = new ProcessBuilder(script);
+                        ProcessBuilder pb = new ProcessBuilder(script, commandName, currentWord, prevWord);
                         pb.redirectErrorStream(false);
                         Process process = pb.start();
                         process.waitFor();
@@ -96,8 +107,12 @@ public class Main {
                         if (!output.isEmpty()) {
                             String candidate = output.lines().findFirst().orElse("").trim();
                             if (!candidate.isEmpty()) {
+                                // Replace the current word with the candidate
+                                String prefix = word.isEmpty()
+                                        ? buffer
+                                        : buffer.substring(0, lastSpace + 1);
                                 reader.getBuffer().clear();
-                                reader.getBuffer().write(buffer + candidate + " ");
+                                reader.getBuffer().write(prefix + candidate + " ");
                                 reader.callWidget(LineReader.REDRAW_LINE);
                                 reader.callWidget(LineReader.REDISPLAY);
                             }
@@ -107,6 +122,8 @@ public class Main {
                     }
                     return true;
                 }
+
+                // ... rest of existing filename completion logic unchanged
                 // Filename completion
                 List<String> matches = new ArrayList<>();
 
