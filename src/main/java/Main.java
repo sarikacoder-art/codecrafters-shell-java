@@ -18,6 +18,7 @@ public class Main {
     static String currentDirectory = System.getProperty("user.dir");
     static Map<String, String> completionSpecs = new HashMap<>();
     static List<long[]> backgroundJobs = new ArrayList<>(); // [jobNumber, pid]
+    static List<String> backgroundCommands = new ArrayList<>(); // command strings
     static int nextJobNumber = 1;
 
     public static void main(String[] args) throws Exception {
@@ -502,7 +503,17 @@ public class Main {
                     completionSpecs.remove(cmd); // no-op if not present, no error
                 }
             } else if (command.equals("jobs")) {
-                // no output when no background jobs
+                for (int i = 0; i < backgroundJobs.size(); i++) {
+                    long jobNumber = backgroundJobs.get(i)[0];
+                    long pid = backgroundJobs.get(i)[1];
+                    String cmd = backgroundCommands.get(i);
+                    // Check if process is still running
+                    ProcessHandle ph = ProcessHandle.of(pid).orElse(null);
+                    String status = (ph != null && ph.isAlive()) ? "Running" : "Done";
+                    // Status field padded to 24 chars total
+                    String statusField = String.format("%-24s", status);
+                    System.out.println("[" + jobNumber + "]+  " + statusField + cmd);
+                }
             }
 
             else {
@@ -552,8 +563,10 @@ public class Main {
                         int jobNumber = nextJobNumber++;
                         long pid = process.pid();
                         backgroundJobs.add(new long[] { jobNumber, pid });
+                        // Build command string with & appended
+                        String cmdString = String.join(" ", parts) + " &";
+                        backgroundCommands.add(cmdString);
                         System.out.println("[" + jobNumber + "] " + pid);
-                        // Don't wait — return to prompt immediately
                     } else {
                         process.waitFor();
                     }
