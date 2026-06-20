@@ -98,27 +98,32 @@ public class Main {
             Collections.sort(matches);
 
             if (matches.size() == 1) {
-                // Unique match: complete it
-                reader.getBuffer().clear();
-                reader.getBuffer().write(matches.get(0) + " ");
-                reader.callWidget(LineReader.REDRAW_LINE);
-                reader.callWidget(LineReader.REDISPLAY);
-            } else if (matches.size() > 1) {
-                terminal.writer().print("\007");
-                terminal.writer().flush();
-                try {
-                    int key = terminal.reader().read();
-                    if (key == '\t') {
-                        terminal.writer().println();
-                        terminal.writer().println(String.join("  ", matches));
-                        terminal.writer().flush();
-                        reader.callWidget(LineReader.REDRAW_LINE);
-                        reader.callWidget(LineReader.REDISPLAY);
-                    }
-                } catch (java.io.IOException e) {
-                    // ignore read error
-                }
-            }
+    // Unique match: complete it
+    reader.getBuffer().clear();
+    reader.getBuffer().write(matches.get(0) + " ");
+    reader.callWidget(LineReader.REDRAW_LINE);
+    reader.callWidget(LineReader.REDISPLAY);
+} else if (matches.size() == 0) {
+    // No matches: just ring the bell
+    terminal.writer().print("\007");
+    terminal.writer().flush();
+} else {
+    // Multiple matches: bell on first TAB, list on second TAB
+    terminal.writer().print("\007");
+    terminal.writer().flush();
+    try {
+        int key = terminal.reader().read();
+        if (key == '\t') {
+            terminal.writer().println();
+            terminal.writer().println(String.join("  ", matches));
+            terminal.writer().flush();
+            reader.callWidget(LineReader.REDRAW_LINE);
+            reader.callWidget(LineReader.REDISPLAY);
+        }
+    } catch (java.io.IOException e) {
+        // ignore read error
+    }
+}
             return true;
         });
 
