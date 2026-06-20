@@ -101,6 +101,13 @@ public class Main {
                     try {
                         ProcessBuilder pb = new ProcessBuilder(script, commandName, currentWord, prevWord);
                         pb.redirectErrorStream(false);
+
+                        // Set COMP_LINE and COMP_POINT environment variables
+                        String compLine = buffer; // full command line at TAB press
+                        String compPoint = String.valueOf(compLine.getBytes().length);
+                        pb.environment().put("COMP_LINE", compLine);
+                        pb.environment().put("COMP_POINT", compPoint);
+
                         Process process = pb.start();
                         process.waitFor();
                         String output = new String(process.getInputStream().readAllBytes()).trim();
