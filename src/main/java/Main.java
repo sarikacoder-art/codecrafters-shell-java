@@ -36,7 +36,8 @@ public class Main {
 
                         String word = line.word();
 
-                        for (String builtin : new String[] { "echo", "exit", "type", "pwd", "cd", "complete" }) {
+                        for (String builtin : new String[] { "echo", "exit", "type", "pwd", "cd", "complete",
+                                "jobs" }) {
                             if (builtin.startsWith(word) && !word.equals(builtin)) {
                                 candidates.add(new Candidate(builtin, builtin, null, null, null, null, true));
                             }
@@ -463,7 +464,8 @@ public class Main {
                         typeCommand.equals("type") ||
                         typeCommand.equals("pwd") ||
                         typeCommand.equals("cd") ||
-                        typeCommand.equals("complete")) {
+                        typeCommand.equals("complete") ||
+                        typeCommand.equals("jobs")) {
                     System.out.println(typeCommand + " is a shell builtin");
                 } else {
 
@@ -491,6 +493,8 @@ public class Main {
                     String cmd = parts.get(2);
                     completionSpecs.remove(cmd); // no-op if not present, no error
                 }
+            } else if (command.equals("jobs")) {
+                // no output when no background jobs
             }
 
             else {
