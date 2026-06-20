@@ -2,7 +2,11 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+
 import org.jline.reader.*;
 import org.jline.reader.impl.*;
 import org.jline.terminal.*;
@@ -29,14 +33,12 @@ public class Main {
 
                         String word = line.word();
 
-                        // Builtin completions
                         for (String builtin : new String[] { "echo", "exit", "type", "pwd", "cd" }) {
                             if (builtin.startsWith(word) && !word.equals(builtin)) {
                                 candidates.add(new Candidate(builtin, builtin, null, null, null, null, true));
                             }
                         }
 
-                        // PATH executable completions
                         String pathEnv = System.getenv("PATH");
                         if (pathEnv != null) {
                             for (String dir : pathEnv.split(File.pathSeparator)) {
@@ -58,12 +60,69 @@ public class Main {
                     }
                 })
                 .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true)
-                .option(LineReader.Option.AUTO_LIST, false) // don't auto-list on first TAB
-                .option(LineReader.Option.AUTO_MENU, false) // don't show interactive menu
-                .option(LineReader.Option.RECOGNIZE_EXACT, false) // don't auto-complete unique matches silently
-                .variable(LineReader.BELL_STYLE, "audible") // enable bell
+                .option(LineReader.Option.AUTO_LIST, false)
+                .option(LineReader.Option.AUTO_MENU, false)
+                .option(LineReader.Option.RECOGNIZE_EXACT, false)
+                .variable(LineReader.BELL_STYLE, "terminal")
                 .build();
-                
+
+        // Custom TAB widget: bell on first press, list on second
+        reader.getWidgets().put("my-complete", () -> {
+            String word = reader.getBuffer().toString().trim();
+
+            // Collect matching candidates
+            List<String> matches = new ArrayList<>();
+            for (String builtin : new String[] { "echo", "exit", "type", "pwd", "cd" }) {
+                if (builtin.startsWith(word) && !word.equals(builtin))
+                    matches.add(builtin);
+            }
+            String pathEnv = System.getenv("PATH");
+            if (pathEnv != null) {
+                Set<String> seen = new HashSet<>(matches);
+                for (String dir : pathEnv.split(File.pathSeparator)) {
+                    File folder = new File(dir);
+                    if (!folder.exists() || !folder.isDirectory())
+                        continue;
+                    File[] files = folder.listFiles();
+                    if (files == null)
+                        continue;
+                    for (File file : files) {
+                        String name = file.getName();
+                        if (name.startsWith(word) && !word.equals(name)
+                                && file.canExecute() && file.isFile() && seen.add(name)) {
+                            matches.add(name);
+                        }
+                    }
+                }
+            }
+            Collections.sort(matches);
+
+            if (matches.size() == 1) {
+                // Unique match: complete it
+                reader.getBuffer().clear();
+                reader.getBuffer().write(matches.get(0) + " ");
+                reader.callWidget(LineReader.REDRAW_LINE);
+                reader.callWidget(LineReader.REDISPLAY);
+            } else if (matches.size() > 1) {
+                // Multiple matches: bell on first TAB, list on second TAB
+                terminal.writer().print("\007");
+                terminal.writer().flush();
+                // Read next key
+                int key = terminal.reader().read();
+                if (key == '\t') {
+                    terminal.writer().println();
+                    terminal.writer().println(String.join("  ", matches));
+                    terminal.writer().flush();
+                    reader.callWidget(LineReader.REDRAW_LINE);
+                    reader.callWidget(LineReader.REDISPLAY);
+                }
+            }
+            return true;
+        });
+
+        reader.getKeyMaps().get(LineReader.MAIN).bind(
+                new org.jline.reader.Reference("my-complete"), "\t");
+
         while (true) {
 
             String input = reader.readLine("$ ");
