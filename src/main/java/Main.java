@@ -87,15 +87,17 @@ public class Main {
                     String script = completionSpecs.get(commandName);
 
                     // argv[2]: word being completed (may be empty)
+                    // argv[2]: word being completed (may be empty)
                     String currentWord = word;
                     // argv[3]: word before current word
-                    String prevWord = "";
+                    String prevWord;
                     if (word.isEmpty()) {
                         // cursor after space: previous word is last token in buffer
                         prevWord = bufferParts.length > 1 ? bufferParts[bufferParts.length - 1] : "";
                     } else {
                         // cursor mid-word: previous word is second-to-last token
-                        prevWord = bufferParts.length > 2 ? bufferParts[bufferParts.length - 2] : "";
+                        // bufferParts includes the partial word, so index is length-2
+                        prevWord = bufferParts.length >= 2 ? bufferParts[bufferParts.length - 2] : "";
                     }
 
                     try {
