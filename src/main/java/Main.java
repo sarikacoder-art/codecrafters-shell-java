@@ -79,6 +79,34 @@ public class Main {
             String word = isArgument ? buffer.substring(lastSpace + 1) : buffer.trim();
 
             if (isArgument) {
+                // Check if there's a registered completer for this command
+                String commandName = buffer.substring(0, lastSpace).trim();
+                // Get just the base command (first word)
+                commandName = commandName.split("\\s+")[0];
+
+                if (word.isEmpty() && completionSpecs.containsKey(commandName)) {
+                    // Run the completer script
+                    String script = completionSpecs.get(commandName);
+                    try {
+                        ProcessBuilder pb = new ProcessBuilder(script);
+                        pb.redirectErrorStream(false);
+                        Process process = pb.start();
+                        process.waitFor();
+                        String output = new String(process.getInputStream().readAllBytes()).trim();
+                        if (!output.isEmpty()) {
+                            String candidate = output.lines().findFirst().orElse("").trim();
+                            if (!candidate.isEmpty()) {
+                                reader.getBuffer().clear();
+                                reader.getBuffer().write(buffer + candidate + " ");
+                                reader.callWidget(LineReader.REDRAW_LINE);
+                                reader.callWidget(LineReader.REDISPLAY);
+                            }
+                        }
+                    } catch (Exception e) {
+                        // ignore completer errors
+                    }
+                    return true;
+                }
                 // Filename completion
                 List<String> matches = new ArrayList<>();
 
