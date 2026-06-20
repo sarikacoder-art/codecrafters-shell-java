@@ -101,34 +101,51 @@ public class Main {
                     try {
                         ProcessBuilder pb = new ProcessBuilder(script, commandName, currentWord, prevWord);
                         pb.redirectErrorStream(false);
-
-                        // Set COMP_LINE and COMP_POINT environment variables
-                        String compLine = buffer; // full command line at TAB press
+                        String compLine = buffer;
                         String compPoint = String.valueOf(compLine.getBytes().length);
                         pb.environment().put("COMP_LINE", compLine);
                         pb.environment().put("COMP_POINT", compPoint);
-
                         Process process = pb.start();
                         process.waitFor();
                         String output = new String(process.getInputStream().readAllBytes()).trim();
+
+                        List<String> candidates = new ArrayList<>();
                         if (!output.isEmpty()) {
-                            String candidate = output.lines().findFirst().orElse("").trim();
-                            if (!candidate.isEmpty()) {
-                                String prefix = word.isEmpty()
-                                        ? buffer
-                                        : buffer.substring(0, lastSpace + 1);
-                                reader.getBuffer().clear();
-                                reader.getBuffer().write(prefix + candidate + " ");
-                                reader.callWidget(LineReader.REDRAW_LINE);
-                                reader.callWidget(LineReader.REDISPLAY);
-                            } else {
-                                terminal.writer().print("\007");
-                                terminal.writer().flush();
+                            for (String line : output.split("\n")) {
+                                String c = line.trim();
+                                if (!c.isEmpty())
+                                    candidates.add(c);
                             }
-                        } else {
-                            // No output from completer: ring bell
+                        }
+                        Collections.sort(candidates);
+
+                        if (candidates.isEmpty()) {
                             terminal.writer().print("\007");
                             terminal.writer().flush();
+                        } else if (candidates.size() == 1) {
+                            String prefix = word.isEmpty()
+                                    ? buffer
+                                    : buffer.substring(0, lastSpace + 1);
+                            reader.getBuffer().clear();
+                            reader.getBuffer().write(prefix + candidates.get(0) + " ");
+                            reader.callWidget(LineReader.REDRAW_LINE);
+                            reader.callWidget(LineReader.REDISPLAY);
+                        } else {
+                            // Multiple candidates: bell on first TAB, list on second
+                            terminal.writer().print("\007");
+                            terminal.writer().flush();
+                            try {
+                                int key = terminal.reader().read();
+                                if (key == '\t') {
+                                    terminal.writer().println();
+                                    terminal.writer().println(String.join("  ", candidates));
+                                    terminal.writer().flush();
+                                    reader.callWidget(LineReader.REDRAW_LINE);
+                                    reader.callWidget(LineReader.REDISPLAY);
+                                }
+                            } catch (java.io.IOException e) {
+                                // ignore
+                            }
                         }
                     } catch (Exception e) {
                         terminal.writer().print("\007");
