@@ -376,6 +376,11 @@ public class Main {
                         System.out.println(typeCommand + ": not found");
                     }
                 }
+            } else if (command.equals("complete")) {
+                if (parts.size() >= 3 && parts.get(1).equals("-p")) {
+                    String cmd = parts.get(2);
+                    System.out.println("complete: " + cmd + ": no completion specification");
+                }
             }
 
             else {
